@@ -294,8 +294,9 @@
                 <label for="history_sort" class="history-sort-label">เรียงตาม</label>
                 <select id="history_sort" class="history-sort-select" aria-label="เรียงโปรเจ็ค">
                     <option value="recent">ล่าสุด</option>
-                    <option value="name_asc">ชื่อ ก-ฮ</option>
-                    <option value="name_desc">ชื่อ ฮ-ก</option>
+                    <option value="oldest">เก่าสุด</option>
+                    <option value="seed_desc">Seed มาก → น้อย</option>
+                    <option value="seed_asc">Seed น้อย → มาก</option>
                 </select>
             </div>
         </div>
@@ -440,22 +441,48 @@
             return new Date(iso).toLocaleDateString('th-TH');
         }
 
+        const VALID_HISTORY_SORTS = ['recent', 'oldest', 'seed_desc', 'seed_asc'];
+
         function getHistorySort() {
-            return localStorage.getItem(HISTORY_SORT_KEY) || 'recent';
+            const stored = localStorage.getItem(HISTORY_SORT_KEY) || 'recent';
+            return VALID_HISTORY_SORTS.includes(stored) ? stored : 'recent';
+        }
+
+        function parseSeed(seed) {
+            if (seed === null || seed === undefined || seed === '') return 0n;
+            try {
+                return BigInt(String(seed));
+            } catch {
+                return 0n;
+            }
+        }
+
+        function getCreatedTime(item) {
+            return new Date(item.created_at || item.createdAt || 0).getTime();
         }
 
         function sortHistory(items, sortKey) {
             const sorted = [...items];
-            if (sortKey === 'name_asc') {
-                sorted.sort((a, b) => displayTitle(a).localeCompare(displayTitle(b), 'th'));
-            } else if (sortKey === 'name_desc') {
-                sorted.sort((a, b) => displayTitle(b).localeCompare(displayTitle(a), 'th'));
-            } else {
+            if (sortKey === 'oldest') {
+                sorted.sort((a, b) => getCreatedTime(a) - getCreatedTime(b));
+            } else if (sortKey === 'seed_desc') {
                 sorted.sort((a, b) => {
-                    const ta = new Date(a.created_at || a.createdAt || 0).getTime();
-                    const tb = new Date(b.created_at || b.createdAt || 0).getTime();
-                    return tb - ta;
+                    const sa = parseSeed(a.seed);
+                    const sb = parseSeed(b.seed);
+                    if (sa > sb) return -1;
+                    if (sa < sb) return 1;
+                    return getCreatedTime(b) - getCreatedTime(a);
                 });
+            } else if (sortKey === 'seed_asc') {
+                sorted.sort((a, b) => {
+                    const sa = parseSeed(a.seed);
+                    const sb = parseSeed(b.seed);
+                    if (sa < sb) return -1;
+                    if (sa > sb) return 1;
+                    return getCreatedTime(b) - getCreatedTime(a);
+                });
+            } else {
+                sorted.sort((a, b) => getCreatedTime(b) - getCreatedTime(a));
             }
             return sorted;
         }
