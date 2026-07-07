@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mod 9 Pattern — สร้างลายสวยด้วยคณิตศาสตร์</title>
+    <title>Mod 9 Pattern — สร้างลายสวยด้วย modulo 9</title>
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -265,7 +265,7 @@
     <section class="hero">
         <div class="hero-inner">
             <div>
-                <h1>สร้างลาย Mod 9<br>สวยด้วยคณิตศาสตร์</h1>
+                <h1>สร้างลายสวยด้วย modulo 9</h1>
                 <p>ออกแบบลาย geometric จากการคูณและบวก mod 9 สุ่มสี สุ่มลาย แล้วบันทึกประวัติไว้ดูทีหลัง</p>
                 <a href="/design" class="hero-cta">เริ่มสุ่มลาย →</a>
             </div>
@@ -289,10 +289,10 @@
 
     <section class="history-section">
         <div class="history-header">
-            <h2>โปรเจ้คของฉัน</h2>
+            <h2>โปรเจ็คของฉัน</h2>
             <div class="history-sort">
                 <label for="history_sort" class="history-sort-label">เรียงตาม</label>
-                <select id="history_sort" class="history-sort-select" aria-label="เรียงโปรเจ้ค">
+                <select id="history_sort" class="history-sort-select" aria-label="เรียงโปรเจ็ค">
                     <option value="recent">ล่าสุด</option>
                     <option value="name_asc">ชื่อ ก-ฮ</option>
                     <option value="name_desc">ชื่อ ฮ-ก</option>
@@ -463,7 +463,7 @@
         function renderHistoryCards(history) {
             const container = document.getElementById('history_container');
             if (!history.length) {
-                container.innerHTML = '<div class="history-empty">ยังไม่มีโปรเจ้ค — กด <strong>เริ่มสุ่มลาย</strong> แล้วกด <strong>บันทึกลงประวัติ</strong> หรือสุ่มลาย/สี</div>';
+                container.innerHTML = '<div class="history-empty">ยังไม่มีโปรเจ็ค — กด <strong>เริ่มสุ่มลาย</strong> แล้วกด <strong>บันทึกลงประวัติ</strong> หรือสุ่มลาย/สี</div>';
                 return;
             }
             container.innerHTML = '<div class="history-grid"></div>';
