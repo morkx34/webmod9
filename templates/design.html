@@ -188,7 +188,7 @@
             padding: 10px 14px; border: none; border-radius: 8px; cursor: pointer;
             font-family: inherit; font-weight: 600; font-size: 0.9rem; transition: 0.15s;
         }
-        .btn-primary { background: var(--accent); color: white; }
+        .btn-primary { background: var(--accent-gradient); color: white; }
         .btn-primary:hover { background: var(--accent-dark); }
         .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
         .btn-secondary:hover { border-color: var(--accent); }
@@ -200,7 +200,7 @@
             background: var(--surface2); cursor: pointer; font-size: 0.85rem; font-family: inherit;
             color: var(--text); transition: 0.15s; font-weight: 500;
         }
-        .type-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+        .type-btn.active { background: var(--accent-gradient); color: white; border-color: var(--accent); }
 
         /* Mini color tray (per card) */
         .mini-tray {
@@ -647,7 +647,7 @@
                         <div id="fill_solid_ui" class="solid-color-row" style="display:none">
                             <button class="color-add-btn" type="button" title="เลือกสีใหม่" onclick="openColorPicker('fill')"></button>
                             <div class="color-slot active" data-target="fill" onclick="selectSolidColor('fill')">
-                                <div class="color-slot-swatch" id="swatch_fill_solid" style="background:#610019"></div>
+                                <div class="color-slot-swatch" id="swatch_fill_solid" style="background:#1e3a5f"></div>
                                 <span class="color-slot-label">สีหลัก</span>
                             </div>
                             <div class="palette-row" id="palette_fill"></div>
@@ -795,7 +795,7 @@
             </div>
         </aside>
 
-        <input type="color" class="color-picker-hidden" id="color_picker" value="#610019">
+        <input type="color" class="color-picker-hidden" id="color_picker" value="#1e3a5f">
 
         <main class="preview-area">
             <div class="preview-frame">
@@ -1038,8 +1038,8 @@
         let bgType = 'solid';
         let fillDir = 'diagonal';
         let bgDir = 'diagonal';
-        let fillColors = ['#610019', '#ffcc00'];
-        let bgColors = ['#ffffff', '#f0e6e4'];
+        let fillColors = ['#1e3a5f', '#3b82f6'];
+        let bgColors = ['#ffffff', '#dbeafe'];
         let activeGradKind = 'fill';
         let activeGradIndex = 0;
         let pendingAddKind = null;

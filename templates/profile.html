@@ -7,9 +7,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --accent: #c83c23;
-            --accent-dark: #9b2d1a;
-            --accent-light: #fae8e4;
+            --accent: #2563eb;
+            --accent-dark: #1e3a5f;
+            --accent-light: #dbeafe;
+            --accent-gradient: linear-gradient(135deg, #2563eb 0%, #1e3a5f 100%);
             --bg: #f4f5f7;
             --surface: #ffffff;
             --surface2: #f8f9fa;
@@ -19,9 +20,10 @@
             --shadow: 0 4px 24px rgba(0,0,0,0.08);
         }
         [data-theme="dark"] {
-            --accent: #e85d45;
-            --accent-dark: #c83c23;
-            --accent-light: #3d2018;
+            --accent: #60a5fa;
+            --accent-dark: #3b82f6;
+            --accent-light: #172554;
+            --accent-gradient: linear-gradient(135deg, #3b82f6 0%, #1e3a5f 100%);
             --bg: #121212;
             --surface: #1e1e1e;
             --surface2: #2a2a2a;
@@ -73,7 +75,7 @@
             padding: 10px 18px; border: none; border-radius: 8px; cursor: pointer;
             font-family: inherit; font-weight: 600; font-size: 0.9rem; transition: 0.15s;
         }
-        .btn-primary { background: var(--accent); color: white; }
+        .btn-primary { background: var(--accent-gradient); color: white; }
         .btn-primary:hover { background: var(--accent-dark); }
         .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
         .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
