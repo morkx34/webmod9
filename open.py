@@ -2,14 +2,16 @@ import io
 import os
 import random
 import re
+from collections import OrderedDict
 from datetime import timedelta
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
+from matplotlib.collections import LineCollection, PolyCollection
+from matplotlib.colors import LinearSegmentedColormap, to_rgba
 import numpy as np
-from matplotlib.colors import LinearSegmentedColormap
-from flask import Flask, render_template, request, send_file, session, jsonify
+from flask import Flask, render_template, request, send_file, session, jsonify, make_response
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import db
@@ -29,6 +31,11 @@ MIME = {
     'svg': 'image/svg+xml',
     'pdf': 'application/pdf',
 }
+
+PREVIEW_DPI = 80
+EXPORT_DPI = 120
+PLOT_CACHE_MAX = 64
+_plot_cache = OrderedDict()
 
 
 def sanitize_filename(name, fallback='mod9_pattern'):
@@ -132,13 +139,23 @@ def gradient_value(x, y, size, direction):
 
 def build_bg_grid(size, direction):
     res = max(size * 24, 96)
+    if size <= 1:
+        return np.full((res, res), 0.5)
     xs = np.linspace(0, size - 1, res)
     ys = np.linspace(0, size - 1, res)
-    grid = np.zeros((res, res))
-    for iy, y in enumerate(ys):
-        for ix, x in enumerate(xs):
-            grid[iy, ix] = gradient_value(x, y, size, direction)
-    return grid
+    x, y = np.meshgrid(xs, ys)
+    if direction == 'horizontal':
+        return x / (size - 1)
+    if direction == 'vertical':
+        return (size - 1 - y) / (size - 1)
+    if direction == 'diagonal':
+        return (x + y) / (size * 2 - 2)
+    if direction == 'diagonal_up':
+        return (x + (size - 1 - y)) / (size * 2 - 2)
+    if direction == 'radial':
+        dist = np.sqrt((x - (size - 1) / 2) ** 2 + (y - (size - 1) / 2) ** 2)
+        return np.minimum(dist / (size * 0.85), 1.0)
+    return np.full((res, res), 0.5)
 
 
 def parse_plot_params(req):
@@ -196,6 +213,10 @@ def render_pattern_figure(p):
 
     fill_cmap = _make_colormap('fill', p['fill_colors']) if p['fill_type'] == 'gradient' else None
 
+    polys = []
+    facecolors = []
+    inner_lines = []
+    outer_lines = []
     for x in range(size):
         for y in range(size):
             cx, cy = x + 0.5, y + 0.5
@@ -205,17 +226,34 @@ def render_pattern_figure(p):
                 face_color = fill_cmap(gradient_value(x, y, size, p['direction']))
 
             for s in full.get((x, y), []):
-                poly = get_poly_points(s, x, y, cx, cy)
-                ax.add_patch(patches.Polygon(poly, facecolor=face_color, edgecolor='none',
-                                             alpha=p['opacity'], zorder=1))
+                polys.append(get_poly_points(s, x, y, cx, cy))
+                facecolors.append(to_rgba(face_color, alpha=p['opacity']))
 
-            inner_kw = dict(color='black', lw=0.5, alpha=p['line_opacity'] * 0.6, zorder=3)
-            ax.plot([x, x + 1], [y, y + 1], **inner_kw)
-            ax.plot([x, x + 1], [y + 1, y], **inner_kw)
-            ax.plot([cx, cx], [y, y + 1], **inner_kw)
-            ax.plot([x, x + 1], [cy, cy], **inner_kw)
-            ax.add_patch(patches.Rectangle((x, y), 1, 1, fill=False, lw=0.8, edgecolor='black',
-                                           alpha=p['line_opacity'], zorder=4))
+            inner_lines.extend([
+                [(x, y), (x + 1, y + 1)],
+                [(x, y + 1), (x + 1, y)],
+                [(cx, y), (cx, y + 1)],
+                [(x, cy), (x + 1, cy)],
+            ])
+            outer_lines.extend([
+                [(x, y), (x + 1, y)],
+                [(x + 1, y), (x + 1, y + 1)],
+                [(x + 1, y + 1), (x, y + 1)],
+                [(x, y + 1), (x, y)],
+            ])
+
+    if polys:
+        ax.add_collection(PolyCollection(
+            polys, facecolors=facecolors, edgecolors='none', zorder=1,
+        ))
+    ax.add_collection(LineCollection(
+        inner_lines, colors='black', linewidths=0.5,
+        alpha=p['line_opacity'] * 0.6, zorder=3,
+    ))
+    ax.add_collection(LineCollection(
+        outer_lines, colors='black', linewidths=0.8,
+        alpha=p['line_opacity'], zorder=4,
+    ))
 
     ax.axvline(grid, lw=2, color='black', alpha=p['line_opacity'], zorder=5)
     ax.axhline(grid, lw=2, color='black', alpha=p['line_opacity'], zorder=5)
@@ -226,9 +264,11 @@ def render_pattern_figure(p):
     return fig, face
 
 
-def figure_to_buffer(fig, fmt, facecolor):
+def figure_to_buffer(fig, fmt, facecolor, dpi=None):
     buf = io.BytesIO()
     save_kw = dict(bbox_inches='tight', pad_inches=0, facecolor=facecolor)
+    if dpi is not None:
+        save_kw['dpi'] = dpi
     if fmt in ('jpeg', 'jpg'):
         save_kw['facecolor'] = facecolor if facecolor else 'white'
         save_kw['format'] = 'jpeg'
@@ -244,11 +284,40 @@ def figure_to_buffer(fig, fmt, facecolor):
     return buf
 
 
+def _plot_cache_key(p, fmt, dpi):
+  items = []
+  for k, v in sorted(p.items()):
+    if isinstance(v, list):
+      v = tuple(v)
+    items.append((k, v))
+  return (tuple(items), fmt, dpi)
+
+
+def _get_cached_plot(p, fmt, dpi):
+    key = _plot_cache_key(p, fmt, dpi)
+    if key in _plot_cache:
+        _plot_cache.move_to_end(key)
+        return _plot_cache[key]
+    fig, face = render_pattern_figure(p)
+    data = figure_to_buffer(fig, fmt, face, dpi=dpi).getvalue()
+    _plot_cache[key] = data
+    if len(_plot_cache) > PLOT_CACHE_MAX:
+        _plot_cache.popitem(last=False)
+    return data
+
+
+def _png_response(data, max_age=300):
+    resp = make_response(data)
+    resp.headers['Content-Type'] = 'image/png'
+    resp.headers['Cache-Control'] = f'private, max-age={max_age}'
+    return resp
+
+
 @app.route('/plot.png')
 def plot_png():
     p = parse_plot_params(request)
-    fig, face = render_pattern_figure(p)
-    return send_file(figure_to_buffer(fig, 'png', face), mimetype='image/png')
+    data = _get_cached_plot(p, 'png', PREVIEW_DPI)
+    return _png_response(data)
 
 
 @app.route('/export.<fmt>')
@@ -257,10 +326,11 @@ def export_plot(fmt):
     if fmt not in MIME:
         return 'Unsupported format. Use png, jpeg, svg, or pdf.', 400
     p = parse_plot_params(request)
-    fig, face = render_pattern_figure(p)
     ext = 'jpeg' if fmt == 'jpg' else fmt
+    dpi = None if ext in ('svg', 'pdf') else EXPORT_DPI
+    data = _get_cached_plot(p, ext, dpi)
     download_name = f"{sanitize_filename(request.args.get('name', ''))}.{fmt}"
-    return send_file(figure_to_buffer(fig, ext, face), mimetype=MIME[fmt],
+    return send_file(io.BytesIO(data), mimetype=MIME[fmt],
                      as_attachment=True, download_name=download_name)
 
 

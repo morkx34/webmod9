@@ -31,7 +31,8 @@
             --shadow: 0 4px 24px rgba(0,0,0,0.4);
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: 'Kanit', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+        html { overflow-x: hidden; }
+        body { font-family: 'Kanit', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
 
         .header {
             display: flex; align-items: center; justify-content: space-between;
@@ -405,9 +406,120 @@
 
         .hint { font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
 
-        @media (max-width: 900px) {
-            .layout { grid-template-columns: 1fr; }
-            .panel { max-height: none; border-right: none; border-bottom: 1px solid var(--border); }
+        /* Tablet & below: stack layout, preview on top */
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column; align-items: stretch; gap: 8px;
+                padding: 10px 12px;
+            }
+            .header-left { gap: 10px; flex: none; width: 100%; }
+            .header-title-input {
+                flex: 1; min-width: 0; max-width: none; font-size: 1rem;
+            }
+            .header-actions {
+                display: flex; flex-wrap: nowrap; align-items: center; gap: 8px;
+                overflow-x: auto; -webkit-overflow-scrolling: touch;
+                scrollbar-width: none; max-width: 100%; padding-bottom: 2px;
+            }
+            .header-actions::-webkit-scrollbar { display: none; }
+            .header-actions > * { flex-shrink: 0; }
+            .auth-user { max-width: 100px; font-size: 0.78rem; }
+            .icon-btn, .btn-save, .btn-export, .auth-btn {
+                min-height: 44px; padding: 10px 14px; font-size: 0.85rem;
+            }
+            .save-feedback { font-size: 0.72rem; }
+
+            .layout {
+                display: flex; flex-direction: column;
+                min-height: auto; max-width: 100%;
+            }
+            .preview-area {
+                order: -1; padding: 12px 12px 8px; width: 100%; min-width: 0;
+            }
+            .panel {
+                order: 0; max-height: none; border-right: none;
+                border-bottom: none; border-top: 1px solid var(--border);
+                padding: 12px; width: 100%; min-width: 0;
+            }
+            .preview-frame {
+                max-width: 100%; padding: 10px; border-radius: 12px;
+            }
+            .preview-frame img { max-width: 100%; height: auto; }
+
+            .section-head { min-height: 48px; padding: 12px 14px; }
+            .dir-thumb { width: 52px; height: 52px; }
+            .color-slot-swatch, .color-add-btn { width: 48px; height: 48px; }
+            .palette-swatch { width: 40px; height: 40px; }
+            .grad-stop-swatch { width: 40px; height: 40px; }
+            .grad-stops-row > .color-add-btn { width: 40px; height: 40px; }
+            .grad-stop-remove {
+                width: 22px; height: 22px; font-size: 0.7rem;
+                opacity: 0.85; top: -4px; right: -4px;
+            }
+            .type-btn { min-height: 44px; padding: 10px 8px; }
+            .btn { min-height: 44px; }
+            select, input[type="text"] { min-height: 44px; font-size: 16px; }
+            .range-row input[type="range"] {
+                flex: 1; min-height: 44px; height: 44px;
+                -webkit-appearance: none; appearance: none;
+                background: transparent; cursor: pointer;
+            }
+            .range-row input[type="range"]::-webkit-slider-runnable-track {
+                height: 6px; border-radius: 3px; background: var(--border);
+            }
+            .range-row input[type="range"]::-webkit-slider-thumb {
+                -webkit-appearance: none; width: 28px; height: 28px;
+                border-radius: 50%; background: var(--accent); margin-top: -11px;
+                border: 2px solid var(--surface); box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+            }
+            .range-row input[type="range"]::-moz-range-track {
+                height: 6px; border-radius: 3px; background: var(--border);
+            }
+            .range-row input[type="range"]::-moz-range-thumb {
+                width: 28px; height: 28px; border-radius: 50%;
+                background: var(--accent); border: 2px solid var(--surface);
+            }
+            .panel.reorder-mode .drag-handle {
+                display: flex; width: 44px; height: 44px;
+            }
+            .drag-handle svg { width: 18px; height: 18px; }
+
+            .export-menu {
+                position: fixed; left: 12px; right: 12px; bottom: 12px; top: auto;
+                min-width: unset; max-height: calc(100vh - 80px); overflow-y: auto;
+                border-radius: 16px;
+            }
+            .export-menu-item { min-height: 56px; padding: 14px 16px; }
+
+            .modal-overlay {
+                align-items: flex-end; padding: 0;
+            }
+            .modal {
+                max-width: 100%; width: 100%; max-height: 92vh;
+                overflow-y: auto; border-radius: 16px 16px 0 0;
+                padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+            }
+            .modal-actions { flex-wrap: wrap; }
+            .modal-actions .btn { flex: 1; min-width: 120px; min-height: 44px; }
+
+            .loading-box { padding: 24px 32px; margin: 0 16px; }
+        }
+
+        /* Small phones */
+        @media (max-width: 480px) {
+            .header-left a { font-size: 0.88rem; }
+            .header-title-input { font-size: 0.95rem; }
+            .icon-btn { padding: 10px 12px; font-size: 0.8rem; }
+            .preview-area { padding: 8px 8px 4px; }
+            .panel { padding: 8px; }
+            .section { margin-bottom: 10px; }
+            .section-body { padding: 12px; gap: 10px; }
+            .dir-thumbs { gap: 6px; justify-content: center; }
+            .dir-thumb { width: 48px; height: 48px; }
+            .palette-row { gap: 6px; }
+            .grad-stops-list { gap: 6px; }
+            .hint { font-size: 0.72rem; text-align: center; padding: 0 4px; }
+            .reorder-hint { font-size: 0.78rem; padding: 10px; }
         }
     </style>
 </head>
@@ -1121,6 +1233,7 @@
         }
 
         let dropTarget = null;
+        let touchDragId = null;
 
         function clearDragOverStates() {
             dropTarget = null;
@@ -1253,6 +1366,51 @@
                 savePanelOrder([...DEFAULT_PANEL_ORDER]);
                 clearDragOverStates();
             };
+
+            document.querySelectorAll('.drag-handle').forEach(handle => {
+                handle.addEventListener('touchstart', e => {
+                    if (!reorderEditMode) return;
+                    const item = handle.closest('.panel-reorder-item');
+                    if (!item) return;
+                    touchDragId = item.dataset.panelId;
+                    draggedPanelItem = item;
+                    item.classList.add('is-dragging');
+                    e.preventDefault();
+                }, { passive: false });
+
+                handle.addEventListener('touchmove', e => {
+                    if (!reorderEditMode || !touchDragId) return;
+                    e.preventDefault();
+                    const touch = e.touches[0];
+                    const el = document.elementFromPoint(touch.clientX, touch.clientY);
+                    const item = el && el.closest('.panel-reorder-item');
+                    if (item && item !== draggedPanelItem) {
+                        setDropIndicator(item, getDropPosition(item, touch.clientY));
+                    }
+                }, { passive: false });
+
+                handle.addEventListener('touchend', e => {
+                    if (!reorderEditMode || !touchDragId) return;
+                    const touch = e.changedTouches[0];
+                    const el = document.elementFromPoint(touch.clientX, touch.clientY);
+                    const item = el && el.closest('.panel-reorder-item');
+                    if (item && item !== draggedPanelItem) {
+                        const position = dropTarget && dropTarget.id === item.dataset.panelId
+                            ? dropTarget.position
+                            : getDropPosition(item, touch.clientY);
+                        movePanelItem(touchDragId, item.dataset.panelId, position);
+                    }
+                    touchDragId = null;
+                    draggedPanelItem = null;
+                    clearDragOverStates();
+                });
+
+                handle.addEventListener('touchcancel', () => {
+                    touchDragId = null;
+                    draggedPanelItem = null;
+                    clearDragOverStates();
+                });
+            });
         }
 
         function setFillType(t, opts = {}) {
@@ -1582,19 +1740,20 @@
         }
 
         let updateTimer;
+        const PREVIEW_DEBOUNCE_MS = 450;
         function update() {
             clearTimeout(updateTimer);
             updateTimer = setTimeout(() => {
                 const p = getParams();
                 document.getElementById('loading_overlay').classList.add('active');
                 const img = document.getElementById('pattern_img');
-                img.src = plotUrl(p) + '&_=' + Date.now();
+                img.src = plotUrl(p);
                 img.onload = () => {
                     document.getElementById('loading_overlay').classList.remove('active');
                 };
                 img.onerror = () => document.getElementById('loading_overlay').classList.remove('active');
                 scheduleAutoSave();
-            }, 300);
+            }, PREVIEW_DEBOUNCE_MS);
         }
 
         function randomSeed() {

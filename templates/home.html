@@ -29,7 +29,8 @@
             --nav-hover: #2a2a2a;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: 'Kanit', sans-serif; color: var(--text); background: var(--bg); }
+        html { overflow-x: hidden; }
+        body { font-family: 'Kanit', sans-serif; color: var(--text); background: var(--bg); overflow-x: hidden; }
 
         .navbar {
             display: flex; align-items: center; justify-content: space-between;
@@ -155,8 +156,21 @@
         .wave svg { width: 100%; height: 60px; }
 
         .history-section { max-width: 1100px; margin: 0 auto; padding: 48px 32px 64px; }
-        .history-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
-        .history-header h2 { font-size: 1.5rem; font-weight: 600; }
+        .history-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
+        .history-header h2 { font-size: 1.5rem; font-weight: 600; flex-shrink: 0; }
+        .history-sort { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+        .history-sort-label { font-size: 0.85rem; color: var(--muted); font-weight: 500; white-space: nowrap; }
+        .history-sort-select {
+            font-family: inherit; font-size: 0.9rem; font-weight: 500;
+            padding: 8px 32px 8px 12px; border-radius: 8px;
+            border: 1px solid var(--border); background: var(--bg); color: var(--text);
+            cursor: pointer; appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23888888' d='M3 4.5L6 7.5L9 4.5'/%3E%3C/svg%3E");
+            background-repeat: no-repeat; background-position: right 10px center;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .history-sort-select:hover { border-color: var(--accent); }
+        .history-sort-select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-light); }
         .history-empty { color: var(--muted); text-align: center; padding: 48px 20px; background: var(--surface); border-radius: 12px; }
         .history-grid {
             display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 20px;
@@ -174,10 +188,68 @@
         [data-theme="dark"] .wave svg path { fill: var(--bg); }
 
         @media (max-width: 768px) {
-            .hero-inner { grid-template-columns: 1fr; text-align: center; }
-            .hero p { margin-left: auto; margin-right: auto; }
-            .navbar { padding: 12px 16px; }
-            .history-section { padding: 32px 16px; }
+            .navbar {
+                padding: 12px 16px; flex-wrap: wrap; gap: 10px;
+            }
+            .logo { font-size: 1.25rem; }
+            .nav-actions {
+                display: flex; flex-wrap: nowrap; gap: 8px; align-items: center;
+                overflow-x: auto; -webkit-overflow-scrolling: touch;
+                scrollbar-width: none; max-width: 100%; margin-left: auto;
+            }
+            .nav-actions::-webkit-scrollbar { display: none; }
+            .nav-actions > * { flex-shrink: 0; }
+            .nav-btn, .nav-btn.text, .nav-btn.outline {
+                min-height: 44px; padding: 10px 16px; font-size: 0.9rem;
+            }
+            .nav-user { max-width: 120px; font-size: 0.85rem; }
+
+            .hero { padding: 40px 16px 80px; }
+            .hero-inner {
+                grid-template-columns: 1fr; text-align: center; gap: 32px;
+            }
+            .hero h1 { font-size: clamp(1.75rem, 7vw, 2.5rem); }
+            .hero p { margin-left: auto; margin-right: auto; font-size: 1rem; }
+            .hero-cta {
+                min-height: 48px; padding: 14px 24px;
+                display: inline-flex; align-items: center; justify-content: center;
+            }
+            .hero-preview { max-width: 100%; margin: 0 auto; }
+
+            .history-section { padding: 32px 16px 48px; }
+            .history-header { flex-wrap: wrap; gap: 8px; }
+            .history-header h2 { font-size: 1.3rem; }
+            .history-sort { margin-left: 0; width: 100%; justify-content: flex-end; }
+            .history-sort-select { min-height: 44px; flex: 1; max-width: 200px; }
+            .history-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+            }
+            .history-card-body { padding: 10px; }
+            .history-card-title { font-size: 0.85rem; }
+            .history-card-meta { font-size: 0.72rem; }
+
+            .modal-overlay { align-items: flex-end; padding: 0; }
+            .modal {
+                max-width: 100%; width: 100%; max-height: 92vh;
+                overflow-y: auto; border-radius: 16px 16px 0 0;
+                padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+            }
+            .modal-actions { flex-wrap: wrap; }
+            .modal-btn { min-height: 44px; flex: 1; min-width: 120px; }
+            .form-field input { min-height: 44px; font-size: 16px; }
+        }
+
+        @media (max-width: 480px) {
+            .navbar { padding: 10px 12px; }
+            .hero { padding: 32px 12px 64px; }
+            .hero-inner { gap: 24px; }
+            .history-section { padding: 24px 12px 40px; }
+            .history-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+            }
+            .history-empty { padding: 32px 16px; font-size: 0.9rem; }
+            .hero-preview-seed { font-size: 1rem; }
+            .hero-preview-cta { min-height: 44px; display: inline-flex; align-items: center; }
         }
     </style>
 </head>
@@ -217,7 +289,15 @@
 
     <section class="history-section">
         <div class="history-header">
-            <h2>ล่าสุด</h2>
+            <h2>โปรเจ้คของฉัน</h2>
+            <div class="history-sort">
+                <label for="history_sort" class="history-sort-label">เรียงตาม</label>
+                <select id="history_sort" class="history-sort-select" aria-label="เรียงโปรเจ้ค">
+                    <option value="recent">ล่าสุด</option>
+                    <option value="name_asc">ชื่อ ก-ฮ</option>
+                    <option value="name_desc">ชื่อ ฮ-ก</option>
+                </select>
+            </div>
         </div>
         <div id="history_container"></div>
     </section>
@@ -261,8 +341,10 @@
 
     <script>
         const HISTORY_KEY = 'webmod9_history';
+        const HISTORY_SORT_KEY = 'webmod9_history_sort';
         const THEME_KEY = 'webmod9_theme';
         const IMPORT_PROMPT_KEY = 'webmod9_import_prompted';
+        let cachedHistory = [];
         const heroParams = {{ hero_params | tojson }};
         const heroDesignUrl = {{ hero_design_url | tojson }};
         let currentUser = null;
@@ -358,10 +440,30 @@
             return new Date(iso).toLocaleDateString('th-TH');
         }
 
+        function getHistorySort() {
+            return localStorage.getItem(HISTORY_SORT_KEY) || 'recent';
+        }
+
+        function sortHistory(items, sortKey) {
+            const sorted = [...items];
+            if (sortKey === 'name_asc') {
+                sorted.sort((a, b) => displayTitle(a).localeCompare(displayTitle(b), 'th'));
+            } else if (sortKey === 'name_desc') {
+                sorted.sort((a, b) => displayTitle(b).localeCompare(displayTitle(a), 'th'));
+            } else {
+                sorted.sort((a, b) => {
+                    const ta = new Date(a.created_at || a.createdAt || 0).getTime();
+                    const tb = new Date(b.created_at || b.createdAt || 0).getTime();
+                    return tb - ta;
+                });
+            }
+            return sorted;
+        }
+
         function renderHistoryCards(history) {
             const container = document.getElementById('history_container');
             if (!history.length) {
-                container.innerHTML = '<div class="history-empty">ยังไม่มีประวัติ — กด <strong>เริ่มสุ่มลาย</strong> แล้วกด <strong>บันทึกลงประวัติ</strong> หรือสุ่มลาย/สี</div>';
+                container.innerHTML = '<div class="history-empty">ยังไม่มีโปรเจ้ค — กด <strong>เริ่มสุ่มลาย</strong> แล้วกด <strong>บันทึกลงประวัติ</strong> หรือสุ่มลาย/สี</div>';
                 return;
             }
             container.innerHTML = '<div class="history-grid"></div>';
@@ -383,16 +485,32 @@
             });
         }
 
+        function applyHistorySort() {
+            const sortKey = getHistorySort();
+            renderHistoryCards(sortHistory(cachedHistory, sortKey));
+        }
+
         async function loadHistory() {
             if (currentUser) {
                 const { res, data } = await apiFetch('/api/designs');
                 if (res.ok) {
-                    renderHistoryCards(data.designs || []);
+                    cachedHistory = data.designs || [];
+                    applyHistorySort();
                     return;
                 }
             }
-            const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
-            renderHistoryCards(history);
+            cachedHistory = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+            applyHistorySort();
+        }
+
+        function initHistorySort() {
+            const select = document.getElementById('history_sort');
+            if (!select) return;
+            select.value = getHistorySort();
+            select.addEventListener('change', () => {
+                localStorage.setItem(HISTORY_SORT_KEY, select.value);
+                applyHistorySort();
+            });
         }
 
         function userDisplayLabel(user) {
@@ -553,6 +671,7 @@
 
         initTheme();
         initHeroPreview();
+        initHistorySort();
         checkSession();
     </script>
 </body>
