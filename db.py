@@ -4,6 +4,12 @@ import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timezone
 
+DATABASE_URL = (os.environ.get('DATABASE_URL') or '').strip()
+if DATABASE_URL.startswith('postgres://'):
+    DATABASE_URL = DATABASE_URL.replace('postgres://', 'postgresql://', 1)
+
+USE_POSTGRES = bool(DATABASE_URL)
+
 INSTANCE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'instance')
 DB_PATH = os.environ.get('WEBMOD9_DB_PATH', os.path.join(INSTANCE_DIR, 'webmod9.db'))
 
@@ -12,12 +18,73 @@ def _utc_now():
     return datetime.now(timezone.utc).isoformat()
 
 
+def _adapt_sql(sql):
+    if USE_POSTGRES:
+        return sql.replace('?', '%s')
+    return sql
+
+
+def _get_table_columns(conn, table):
+    if USE_POSTGRES:
+        rows = conn.execute(
+            '''SELECT column_name, is_nullable
+               FROM information_schema.columns
+               WHERE table_schema = 'public' AND table_name = ?''',
+            (table,),
+        ).fetchall()
+        return {
+            row['column_name']: {
+                'name': row['column_name'],
+                'notnull': row['is_nullable'] == 'NO',
+            }
+            for row in rows
+        }
+    cols = {}
+    for row in conn.execute(f'PRAGMA table_info({table})').fetchall():
+        cols[row[1]] = {'name': row[1], 'notnull': row[3] == 1, 'raw': row}
+    return cols
+
+
+class _PostgresCursor:
+    def __init__(self, cursor):
+        self._cursor = cursor
+        self.rowcount = cursor.rowcount
+        self.lastrowid = None
+
+    def fetchone(self):
+        row = self._cursor.fetchone()
+        if row is None:
+            return None
+        return dict(row)
+
+    def fetchall(self):
+        return [dict(row) for row in self._cursor.fetchall()]
+
+
+class _PostgresConnection:
+    def __init__(self, conn):
+        self._conn = conn
+
+    def execute(self, sql, params=()):
+        cursor = self._conn.cursor()
+        cursor.execute(_adapt_sql(sql), params)
+        return _PostgresCursor(cursor)
+
+    def executescript(self, sql):
+        cursor = self._conn.cursor()
+        for statement in _adapt_sql(sql).split(';'):
+            statement = statement.strip()
+            if statement:
+                cursor.execute(statement)
+
+
 def _backfill_usernames(conn):
     rows = conn.execute(
-        'SELECT id, email, username FROM users WHERE username IS NULL OR username = ""'
+        'SELECT id, email, username FROM users WHERE username IS NULL OR username = ?',
+        ('',),
     ).fetchall()
     for row in rows:
-        uid, email, _ = row[0], row[1], row[2]
+        uid, email, _ = row['id'], row['email'], row['username']
         base = None
         if email and '@' in email:
             base = email.split('@', 1)[0].lower()
@@ -38,37 +105,64 @@ def _backfill_usernames(conn):
 
 
 def _migrate_users_schema(conn):
-    cols = {row[1]: row for row in conn.execute('PRAGMA table_info(users)').fetchall()}
+    cols = _get_table_columns(conn, 'users')
+    if not cols:
+        return
+
     if 'username' not in cols:
-        conn.execute('ALTER TABLE users ADD COLUMN username TEXT COLLATE NOCASE')
+        if USE_POSTGRES:
+            conn.execute('ALTER TABLE users ADD COLUMN username TEXT')
+        else:
+            conn.execute('ALTER TABLE users ADD COLUMN username TEXT COLLATE NOCASE')
         cols['username'] = None
 
     _backfill_usernames(conn)
 
-    email_notnull = cols.get('email') and cols['email'][3] == 1
+    email_col = cols.get('email')
+    email_notnull = email_col and email_col.get('notnull')
     if email_notnull:
-        conn.executescript('''
-            CREATE TABLE users_new (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                username TEXT UNIQUE NOT NULL COLLATE NOCASE,
-                email TEXT UNIQUE COLLATE NOCASE,
-                password_hash TEXT NOT NULL,
-                created_at TEXT NOT NULL
-            );
-            INSERT INTO users_new (id, username, email, password_hash, created_at)
-            SELECT id, username, email, password_hash, created_at FROM users;
-            DROP TABLE users;
-            ALTER TABLE users_new RENAME TO users;
-        ''')
+        if USE_POSTGRES:
+            conn.execute('ALTER TABLE users ALTER COLUMN email DROP NOT NULL')
+        else:
+            conn.executescript('''
+                CREATE TABLE users_new (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    username TEXT UNIQUE NOT NULL COLLATE NOCASE,
+                    email TEXT UNIQUE COLLATE NOCASE,
+                    password_hash TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+                INSERT INTO users_new (id, username, email, password_hash, created_at)
+                SELECT id, username, email, password_hash, created_at FROM users;
+                DROP TABLE users;
+                ALTER TABLE users_new RENAME TO users;
+            ''')
     else:
         conn.execute(
             'CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users(username)'
         )
 
 
-def init_db():
-    os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
-    with get_db() as conn:
+def _create_schema(conn):
+    if USE_POSTGRES:
+        conn.executescript('''
+            CREATE TABLE IF NOT EXISTS users (
+                id SERIAL PRIMARY KEY,
+                username TEXT UNIQUE NOT NULL,
+                email TEXT UNIQUE,
+                password_hash TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS designs (
+                id SERIAL PRIMARY KEY,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                title TEXT NOT NULL,
+                params_json TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_designs_user_id ON designs(user_id);
+        ''')
+    else:
         conn.executescript('''
             CREATE TABLE IF NOT EXISTS users (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -87,22 +181,53 @@ def init_db():
             );
             CREATE INDEX IF NOT EXISTS idx_designs_user_id ON designs(user_id);
         ''')
+
+
+def init_db():
+    if not USE_POSTGRES:
+        os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+    with get_db() as conn:
+        _create_schema(conn)
         _migrate_users_schema(conn)
 
 
 @contextmanager
 def get_db():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    conn.execute('PRAGMA foreign_keys = ON')
-    try:
-        yield conn
-        conn.commit()
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
+    if USE_POSTGRES:
+        import psycopg2
+        from psycopg2.extras import RealDictCursor
+
+        conn = psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor)
+        conn.autocommit = False
+        wrapper = _PostgresConnection(conn)
+        try:
+            yield wrapper
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+    else:
+        conn = sqlite3.connect(DB_PATH)
+        conn.row_factory = sqlite3.Row
+        conn.execute('PRAGMA foreign_keys = ON')
+        try:
+            yield conn
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+
+
+def _insert_id(conn, sql, params):
+    if USE_POSTGRES:
+        row = conn.execute(f'{sql.rstrip().rstrip(";")} RETURNING id', params).fetchone()
+        return row['id'] if row else None
+    cur = conn.execute(sql, params)
+    return cur.lastrowid
 
 
 def _user_row_to_dict(row, include_hash=False):
@@ -117,11 +242,11 @@ def _user_row_to_dict(row, include_hash=False):
 def create_user(username, password_hash):
     username = (username or '').strip().lower()
     with get_db() as conn:
-        cur = conn.execute(
+        return _insert_id(
+            conn,
             'INSERT INTO users (username, password_hash, created_at) VALUES (?, ?, ?)',
             (username, password_hash, _utc_now()),
         )
-        return cur.lastrowid
 
 
 def get_user_by_username(username):
@@ -204,11 +329,11 @@ def list_designs(user_id):
 
 def create_design(user_id, title, params):
     with get_db() as conn:
-        cur = conn.execute(
+        return _insert_id(
+            conn,
             'INSERT INTO designs (user_id, title, params_json, created_at) VALUES (?, ?, ?, ?)',
             (user_id, title, json.dumps(params, ensure_ascii=False), _utc_now()),
         )
-        return cur.lastrowid
 
 
 def update_design(user_id, design_id, title, params):

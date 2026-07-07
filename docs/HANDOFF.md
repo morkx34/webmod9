@@ -6,13 +6,55 @@
 
 ```
 open.py              # Flask app หลัก
-db.py                # SQLite (users, saved designs)
+db.py                # SQLite (local) หรือ PostgreSQL ผ่าน DATABASE_URL
 templates/           # หน้า home, design, profile
 static/css|js/       # ไฟล์ static ในอนาคต (ตอนนี้ CSS/JS อยู่ใน template)
-instance/            # SQLite DB (สร้างอัตโนมัติ, ไม่ commit)
+instance/            # SQLite DB เมื่อไม่ตั้ง DATABASE_URL (สร้างอัตโนมัติ, ไม่ commit)
 scripts/             # server-setup.sh สำหรับ VPS ครั้งแรก
 .github/workflows/   # deploy อัตโนมัติเมื่อ push main
 ```
+
+## ฐานข้อมูล
+
+| โหมด | เมื่อไหร่ | ตั้งค่า |
+|------|-----------|---------|
+| **SQLite** (ค่าเริ่มต้น) | พัฒนาบนเครื่อง / Docker ไม่มี `DATABASE_URL` | ไม่ต้องทำอะไร — DB อยู่ที่ `instance/webmod9.db` |
+| **PostgreSQL** | Deploy บน Neon + Render / production | ตั้ง `DATABASE_URL` ใน environment |
+
+คัดลอก `.env.example` เป็น `.env` แล้วใส่ค่าที่ต้องการ (ไฟล์ `.env` ไม่ถูก commit)
+
+```powershell
+copy .env.example .env
+```
+
+แอปจะสร้างตาราง `users` และ `designs` อัตโนมัติเมื่อรันครั้งแรก (`init_db`)
+
+### ตั้งค่า Neon (PostgreSQL ฟรี) — ทีละขั้น
+
+1. ไปที่ [neon.tech](https://neon.tech) แล้วสมัครบัญชี (ฟรี)
+2. กด **New Project** → ตั้งชื่อโปรเจกต์ (เช่น `webmod9`)
+3. หลังสร้างเสร็จ ไปที่ **Dashboard → Connection details**
+4. เลือก **Connection string** แบบ `postgresql://...` แล้วกด Copy
+5. ใส่ใน environment:
+   - **บนเครื่อง:** แก้ `.env` → `DATABASE_URL=postgresql://...`
+   - **Render:** Web Service → **Environment** → Add `DATABASE_URL` (วาง connection string จาก Neon)
+6. ตั้ง `FLASK_SECRET_KEY` เป็นค่าสุ่มยาว ๆ (production)
+7. Deploy / รันแอป — ตารางจะถูกสร้างอัตโนมัติ
+
+**รูปแบบ `DATABASE_URL` (ตัวอย่าง — ไม่ใช่ของจริง):**
+
+```
+postgresql://neondb_owner:YOUR_PASSWORD@ep-cool-name-12345678.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
+```
+
+> Neon บางครั้งให้ `postgres://` — แอปจะแปลงเป็น `postgresql://` ให้อัตโนมัติ
+
+### Deploy บน Render (ทางเลือก)
+
+1. Push โค้ดขึ้น GitHub
+2. Render → **New → Blueprint** → เลือก repo (มี `render.yaml`)
+3. ตั้ง `DATABASE_URL` จาก Neon ใน Environment (ค่า `sync: false` ใน blueprint = ใส่เองใน dashboard)
+4. Deploy — Docker image จะรัน gunicorn ที่พอร์ต 8000
 
 ## รันบนเครื่อง (พัฒนา)
 
@@ -38,7 +80,7 @@ docker compose up -d --build
 - หน้า `/design` — designer
 - หน้า `/profile` — โปรไฟล์ / theme
 
-ตั้ง `FLASK_SECRET_KEY` ใน `.env` หรือ environment ก่อน production
+ตั้ง `FLASK_SECRET_KEY` และ `DATABASE_URL` (ถ้าใช้ Neon) ใน `.env` หรือ environment ก่อน production
 
 ## Deploy บน VPS (Oracle / Ubuntu)
 
