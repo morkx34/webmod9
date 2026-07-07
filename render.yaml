@@ -1,9 +1,13 @@
+# Render Blueprint — https://render.com/docs/blueprint-spec
+# Deploy: Dashboard → New → Blueprint → connect GitHub repo
 services:
   - type: web
     name: webmod9
     runtime: docker
     plan: free
+    region: singapore
     healthCheckPath: /
+    autoDeploy: true
     envVars:
       - key: FLASK_SECRET_KEY
         generateValue: true

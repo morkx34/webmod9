@@ -17,4 +17,5 @@ RUN mkdir -p instance
 
 EXPOSE 8000
 
-CMD ["gunicorn", "-w", "2", "-b", "0.0.0.0:8000", "--timeout", "120", "open:app"]
+# Render sets PORT (often 10000); default 8000 for local Docker
+CMD ["sh", "-c", "exec gunicorn -w 2 -b 0.0.0.0:${PORT:-8000} --timeout 120 open:app"]
