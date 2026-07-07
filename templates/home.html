@@ -18,9 +18,10 @@
             --nav-hover: #f5f5f5;
         }
         [data-theme="dark"] {
-            --accent: #e85d45;
-            --accent-dark: #c83c23;
-            --accent-light: #3d2018;
+            --accent: #60a5fa;
+            --accent-dark: #3b82f6;
+            --accent-light: #172554;
+            --accent-gradient: linear-gradient(135deg, #3b82f6 0%, #1e3a5f 100%);
             --bg: #121212;
             --surface: #1e1e1e;
             --text: #f0f0f0;
@@ -42,7 +43,7 @@
         .nav-link { color: var(--muted); text-decoration: none; padding: 8px 16px; border-radius: 8px; }
         .nav-link:hover { background: var(--nav-hover); }
         .nav-btn {
-            background: var(--accent); color: white; border: none; padding: 10px 20px;
+            background: var(--accent-gradient); color: white; border: none; padding: 10px 20px;
             border-radius: 8px; font-family: inherit; font-weight: 600; cursor: pointer;
             text-decoration: none; font-size: 0.95rem;
         }
@@ -85,18 +86,22 @@
         }
         .auth-last-login:hover { background: var(--accent); color: white; }
         .auth-last-login strong { font-weight: 700; }
+        .auth-last-login-hint {
+            font-size: 0.82rem; color: var(--muted); margin: 0 0 14px;
+            line-height: 1.45; text-align: center;
+        }
         .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 8px; }
         .modal-btn {
             padding: 10px 20px; border-radius: 8px; font-family: inherit; font-weight: 600;
             font-size: 0.95rem; cursor: pointer; border: none;
         }
-        .modal-btn.primary { background: var(--accent); color: white; }
+        .modal-btn.primary { background: var(--accent-gradient); color: white; }
         .modal-btn.primary:hover { background: var(--accent-dark); }
         .modal-btn.secondary { background: var(--surface); color: var(--text); }
         .modal-btn.secondary:hover { background: var(--nav-hover); }
 
         .hero {
-            background: linear-gradient(135deg, #c83c23 0%, #7a2212 100%);
+            background: linear-gradient(135deg, #1a365d 0%, #2563eb 55%, #3730a3 100%);
             color: white; padding: 60px 32px 100px; position: relative; overflow: hidden;
         }
         .hero-inner {
@@ -106,7 +111,7 @@
         .hero h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 700; line-height: 1.2; margin-bottom: 16px; }
         .hero p { font-size: 1.1rem; opacity: 0.92; line-height: 1.6; margin-bottom: 28px; max-width: 420px; }
         .hero-cta {
-            display: inline-block; background: white; color: #c83c23;
+            display: inline-block; background: white; color: #1e3a5f;
             padding: 14px 28px; border-radius: 10px; font-weight: 700;
             text-decoration: none; font-size: 1.05rem; transition: transform 0.2s, box-shadow 0.2s;
         }
@@ -124,7 +129,7 @@
             position: absolute; inset: 0; z-index: 2;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
             gap: 14px; padding: 20px; text-align: center; color: white;
-            background: rgba(18, 8, 6, 0.72);
+            background: rgba(15, 23, 42, 0.72);
             opacity: 0; transition: opacity 0.28s ease;
             pointer-events: none;
         }
@@ -142,7 +147,7 @@
         }
         .hero-preview-cta {
             display: inline-block; margin-top: 4px;
-            background: white; color: #c83c23;
+            background: white; color: #1e3a5f;
             padding: 10px 20px; border-radius: 8px;
             font-weight: 700; font-size: 0.95rem; text-decoration: none;
             transition: transform 0.2s, box-shadow 0.2s;
@@ -154,7 +159,7 @@
         @media (hover: none) {
             .hero-preview-overlay {
                 opacity: 1; pointer-events: auto;
-                background: linear-gradient(to top, rgba(18, 8, 6, 0.88) 0%, rgba(18, 8, 6, 0.35) 55%, transparent 100%);
+                background: linear-gradient(to top, rgba(15, 23, 42, 0.88) 0%, rgba(15, 23, 42, 0.35) 55%, transparent 100%);
                 justify-content: flex-end; gap: 8px; padding-bottom: 16px;
             }
             .hero-preview-seed { font-size: 1.1rem; }
@@ -322,6 +327,7 @@
                 <div class="auth-last-login-wrap" id="auth_last_login_wrap" style="display:none">
                     <button type="button" class="auth-last-login" id="auth_last_login"></button>
                 </div>
+                <p class="auth-last-login-hint" id="auth_last_login_hint" style="display:none">หลังเข้าสู่ระบบครั้งแรก เบราว์เซอร์จะจำชื่อผู้ใช้ไว้บนเครื่องนี้</p>
                 <div class="form-field">
                     <label for="auth_username">ชื่อผู้ใช้</label>
                     <input type="text" id="auth_username" name="username" pattern="[a-zA-Z0-9_]{3,20}" minlength="3" maxlength="20" required autocomplete="username">
@@ -592,10 +598,13 @@
         function updateLastLoginUi() {
             const wrap = document.getElementById('auth_last_login_wrap');
             const btn = document.getElementById('auth_last_login');
+            const hint = document.getElementById('auth_last_login_hint');
             const last = getLastUsername();
-            const show = authMode === 'login' && last;
-            wrap.style.display = show ? '' : 'none';
-            if (show) {
+            const showChip = authMode === 'login' && !!last;
+            const showHint = authMode === 'login' && !last;
+            if (wrap) wrap.style.display = showChip ? 'block' : 'none';
+            if (hint) hint.style.display = showHint ? 'block' : 'none';
+            if (showChip && btn) {
                 btn.innerHTML = `เข้าสู่ระบบล่าสุด (<strong>@${last}</strong>)`;
             }
         }
@@ -621,6 +630,10 @@
             document.getElementById('auth_error').textContent = '';
             document.getElementById('auth_form').reset();
             updateLastLoginUi();
+            if (!isRegister) {
+                const last = getLastUsername();
+                if (last) document.getElementById('auth_username').value = last;
+            }
             document.getElementById('auth_modal').classList.add('active');
             document.getElementById('auth_username').focus();
         }
@@ -633,6 +646,7 @@
             const { res, data } = await apiFetch('/api/me');
             if (res.ok) {
                 currentUser = data.user;
+                saveLastUsername(data.user.username);
                 updateNavAuth();
                 await loadHistory();
                 maybePromptImport();

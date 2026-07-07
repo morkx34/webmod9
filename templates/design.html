@@ -7,9 +7,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --accent: #c83c23;
-            --accent-dark: #9b2d1a;
-            --accent-light: #fae8e4;
+            --accent: #2563eb;
+            --accent-dark: #1e3a5f;
+            --accent-light: #dbeafe;
+            --accent-gradient: linear-gradient(135deg, #2563eb 0%, #1e3a5f 100%);
             --bg: #f4f5f7;
             --surface: #ffffff;
             --surface2: #f8f9fa;
@@ -19,9 +20,10 @@
             --shadow: 0 4px 24px rgba(0,0,0,0.08);
         }
         [data-theme="dark"] {
-            --accent: #e85d45;
-            --accent-dark: #c83c23;
-            --accent-light: #3d2018;
+            --accent: #60a5fa;
+            --accent-dark: #3b82f6;
+            --accent-light: #172554;
+            --accent-gradient: linear-gradient(135deg, #3b82f6 0%, #1e3a5f 100%);
             --bg: #121212;
             --surface: #1e1e1e;
             --surface2: #2a2a2a;
@@ -63,7 +65,7 @@
             font-size: 0.82rem; transition: 0.15s;
         }
         .auth-btn:hover { border-color: var(--accent); color: var(--accent); }
-        .auth-btn.accent { background: var(--accent); color: white; border-color: var(--accent); }
+        .auth-btn.accent { background: var(--accent-gradient); color: white; border-color: var(--accent); }
         .auth-btn.accent:hover { background: var(--accent-dark); }
 
         .icon-btn {
@@ -76,7 +78,7 @@
         /* Export dropdown */
         .export-dropdown { position: relative; }
         .btn-export {
-            background: var(--accent); color: white; border: none;
+            background: var(--accent-gradient); color: white; border: none;
             padding: 8px 16px; border-radius: 8px; cursor: pointer;
             font-family: inherit; font-weight: 600; font-size: 0.9rem;
             display: flex; align-items: center; gap: 6px; transition: 0.15s;
@@ -152,7 +154,9 @@
 
         .section { margin-bottom: 16px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
         .section-head {
-            padding: 12px 14px; background: var(--surface2); font-weight: 600; font-size: 0.9rem;
+            padding: 12px 14px;
+            background: linear-gradient(90deg, var(--accent-light) 0%, var(--surface2) 65%);
+            font-weight: 600; font-size: 0.9rem;
             cursor: pointer; display: flex; justify-content: space-between; align-items: center;
             user-select: none;
         }
@@ -414,6 +418,10 @@
         }
         .auth-last-login:hover { background: var(--accent); color: white; }
         .auth-last-login strong { font-weight: 700; }
+        .auth-last-login-hint {
+            font-size: 0.82rem; color: var(--muted); margin: 0 0 14px;
+            line-height: 1.45; text-align: center;
+        }
 
         .hint { font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
 
@@ -805,6 +813,7 @@
                 <div class="auth-last-login-wrap" id="auth_last_login_wrap" style="display:none">
                     <button type="button" class="auth-last-login" id="auth_last_login"></button>
                 </div>
+                <p class="auth-last-login-hint" id="auth_last_login_hint" style="display:none">หลังเข้าสู่ระบบครั้งแรก เบราว์เซอร์จะจำชื่อผู้ใช้ไว้บนเครื่องนี้</p>
                 <div class="form-field" style="margin-bottom:14px">
                     <label class="field-label" for="auth_username">ชื่อผู้ใช้</label>
                     <input type="text" id="auth_username" pattern="[a-zA-Z0-9_]{3,20}" minlength="3" maxlength="20" required autocomplete="username" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:inherit">
@@ -911,10 +920,13 @@
         function updateLastLoginUi() {
             const wrap = document.getElementById('auth_last_login_wrap');
             const btn = document.getElementById('auth_last_login');
+            const hint = document.getElementById('auth_last_login_hint');
             const last = getLastUsername();
-            const show = authMode === 'login' && last;
-            wrap.style.display = show ? '' : 'none';
-            if (show) {
+            const showChip = authMode === 'login' && !!last;
+            const showHint = authMode === 'login' && !last;
+            if (wrap) wrap.style.display = showChip ? 'block' : 'none';
+            if (hint) hint.style.display = showHint ? 'block' : 'none';
+            if (showChip && btn) {
                 btn.innerHTML = `เข้าสู่ระบบล่าสุด (<strong>@${last}</strong>)`;
             }
         }
@@ -940,6 +952,10 @@
             document.getElementById('auth_error').textContent = '';
             document.getElementById('auth_form').reset();
             updateLastLoginUi();
+            if (!isRegister) {
+                const last = getLastUsername();
+                if (last) document.getElementById('auth_username').value = last;
+            }
             document.getElementById('auth_modal').classList.add('active');
             document.getElementById('auth_username').focus();
         }
@@ -951,6 +967,7 @@
         async function checkSession() {
             const { res, data } = await apiFetch('/api/me');
             currentUser = res.ok ? data.user : null;
+            if (currentUser) saveLastUsername(currentUser.username);
             updateAuthUi();
         }
 
