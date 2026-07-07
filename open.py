@@ -285,12 +285,12 @@ def figure_to_buffer(fig, fmt, facecolor, dpi=None):
 
 
 def _plot_cache_key(p, fmt, dpi):
-  items = []
-  for k, v in sorted(p.items()):
-    if isinstance(v, list):
-      v = tuple(v)
-    items.append((k, v))
-  return (tuple(items), fmt, dpi)
+    items = []
+    for k, v in sorted(p.items()):
+        if isinstance(v, list):
+            v = tuple(v)
+        items.append((k, v))
+    return (tuple(items), fmt, dpi)
 
 
 def _get_cached_plot(p, fmt, dpi):
