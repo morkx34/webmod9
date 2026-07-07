@@ -74,6 +74,17 @@
         }
         .form-field input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-light); }
         .form-error { color: var(--accent); font-size: 0.85rem; margin-bottom: 12px; min-height: 1.2em; }
+        .auth-last-login-wrap { margin-bottom: 16px; }
+        .auth-last-login {
+            display: flex; width: 100%; align-items: center; justify-content: center;
+            padding: 10px 14px; border-radius: 999px; min-height: 44px;
+            border: 1px solid var(--accent); background: var(--accent-light);
+            color: var(--accent-dark); font-family: inherit; font-size: 0.88rem;
+            font-weight: 600; cursor: pointer; text-align: center; line-height: 1.35;
+            transition: background 0.15s, color 0.15s;
+        }
+        .auth-last-login:hover { background: var(--accent); color: white; }
+        .auth-last-login strong { font-weight: 700; }
         .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 8px; }
         .modal-btn {
             padding: 10px 20px; border-radius: 8px; font-family: inherit; font-weight: 600;
@@ -308,6 +319,9 @@
             <h2 id="auth_modal_title">เข้าสู่ระบบ</h2>
             <p id="auth_modal_desc">เข้าสู่ระบบเพื่อบันทึกประวัติลายบนคลาวด์</p>
             <form id="auth_form">
+                <div class="auth-last-login-wrap" id="auth_last_login_wrap" style="display:none">
+                    <button type="button" class="auth-last-login" id="auth_last_login"></button>
+                </div>
                 <div class="form-field">
                     <label for="auth_username">ชื่อผู้ใช้</label>
                     <input type="text" id="auth_username" name="username" pattern="[a-zA-Z0-9_]{3,20}" minlength="3" maxlength="20" required autocomplete="username">
@@ -345,6 +359,7 @@
         const HISTORY_SORT_KEY = 'webmod9_history_sort';
         const THEME_KEY = 'webmod9_theme';
         const IMPORT_PROMPT_KEY = 'webmod9_import_prompted';
+        const LAST_USERNAME_KEY = 'webmod9_last_username';
         let cachedHistory = [];
         const heroParams = {{ hero_params | tojson }};
         const heroDesignUrl = {{ hero_design_url | tojson }};
@@ -560,6 +575,38 @@
             }
         }
 
+        function getLastUsername() {
+            const raw = localStorage.getItem(LAST_USERNAME_KEY);
+            if (!raw) return null;
+            const u = raw.trim().toLowerCase();
+            return /^[a-z0-9_]{3,20}$/.test(u) ? u : null;
+        }
+
+        function saveLastUsername(username) {
+            const u = (username || '').trim().toLowerCase();
+            if (/^[a-z0-9_]{3,20}$/.test(u)) {
+                localStorage.setItem(LAST_USERNAME_KEY, u);
+            }
+        }
+
+        function updateLastLoginUi() {
+            const wrap = document.getElementById('auth_last_login_wrap');
+            const btn = document.getElementById('auth_last_login');
+            const last = getLastUsername();
+            const show = authMode === 'login' && last;
+            wrap.style.display = show ? '' : 'none';
+            if (show) {
+                btn.innerHTML = `เข้าสู่ระบบล่าสุด (<strong>@${last}</strong>)`;
+            }
+        }
+
+        function applyLastLogin() {
+            const last = getLastUsername();
+            if (!last) return;
+            document.getElementById('auth_username').value = last;
+            document.getElementById('auth_password').focus();
+        }
+
         function openAuthModal(mode) {
             authMode = mode;
             const isRegister = mode === 'register';
@@ -573,6 +620,7 @@
             document.getElementById('auth_password').autocomplete = isRegister ? 'new-password' : 'current-password';
             document.getElementById('auth_error').textContent = '';
             document.getElementById('auth_form').reset();
+            updateLastLoginUi();
             document.getElementById('auth_modal').classList.add('active');
             document.getElementById('auth_username').focus();
         }
@@ -631,6 +679,7 @@
             await loadHistory();
         }
 
+        document.getElementById('auth_last_login').onclick = applyLastLogin;
         document.getElementById('auth_cancel').onclick = closeAuthModal;
         document.getElementById('auth_modal').onclick = e => {
             if (e.target === e.currentTarget) closeAuthModal();
@@ -671,6 +720,7 @@
                     return;
                 }
                 currentUser = data.user;
+                saveLastUsername(data.user.username);
                 if (authMode === 'register') {
                     errEl.style.color = '#1a7f37';
                     errEl.textContent = `สมัครสำเร็จ! ชื่อผู้ใช้ของคุณคือ @${data.user.username}`;

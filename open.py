@@ -198,8 +198,8 @@ def render_pattern_figure(p):
 
     size = grid * 2
     fig, ax = plt.subplots(figsize=(8, 8))
-    face = p['bg_c1'] if p['bg_type'] == 'solid' else p['bg_c1']
-    fig.patch.set_facecolor(face)
+    face = p['bg_c1']
+    fig.patch.set_facecolor('none')
     ax.set_facecolor('none')
 
     if p['bg_type'] == 'gradient':
@@ -264,21 +264,36 @@ def render_pattern_figure(p):
     return fig, face
 
 
-def figure_to_buffer(fig, fmt, facecolor, dpi=None):
+def figure_to_buffer(fig, fmt, facecolor, dpi=None, bg_opacity=1.0):
     buf = io.BytesIO()
-    save_kw = dict(bbox_inches='tight', pad_inches=0, facecolor=facecolor)
+    transparent = bg_opacity < 1.0
+    save_kw = dict(bbox_inches='tight', pad_inches=0)
     if dpi is not None:
         save_kw['dpi'] = dpi
     if fmt in ('jpeg', 'jpg'):
-        save_kw['facecolor'] = facecolor if facecolor else 'white'
         save_kw['format'] = 'jpeg'
+        save_kw['facecolor'] = 'white' if transparent else (facecolor or 'white')
         fig.savefig(buf, **save_kw)
     elif fmt == 'svg':
-        fig.savefig(buf, format='svg', bbox_inches='tight', pad_inches=0, transparent=False)
+        save_kw['format'] = 'svg'
+        save_kw['transparent'] = transparent
+        if not transparent:
+            save_kw['facecolor'] = facecolor
+        fig.savefig(buf, **save_kw)
     elif fmt == 'pdf':
-        fig.savefig(buf, format='pdf', **save_kw)
+        save_kw['format'] = 'pdf'
+        if transparent:
+            save_kw['transparent'] = True
+        else:
+            save_kw['facecolor'] = facecolor
+        fig.savefig(buf, **save_kw)
     else:
-        fig.savefig(buf, format='png', **save_kw)
+        save_kw['format'] = 'png'
+        if transparent:
+            save_kw['transparent'] = True
+        else:
+            save_kw['facecolor'] = facecolor
+        fig.savefig(buf, **save_kw)
     plt.close(fig)
     buf.seek(0)
     return buf
@@ -299,7 +314,7 @@ def _get_cached_plot(p, fmt, dpi):
         _plot_cache.move_to_end(key)
         return _plot_cache[key]
     fig, face = render_pattern_figure(p)
-    data = figure_to_buffer(fig, fmt, face, dpi=dpi).getvalue()
+    data = figure_to_buffer(fig, fmt, face, dpi=dpi, bg_opacity=p['bg_opacity']).getvalue()
     _plot_cache[key] = data
     if len(_plot_cache) > PLOT_CACHE_MAX:
         _plot_cache.popitem(last=False)
