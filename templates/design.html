@@ -1,0 +1,1820 @@
+<!doctype html>
+<html lang="th" data-theme="light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ออกแบบลาย Mod 9</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --accent: #c83c23;
+            --accent-dark: #9b2d1a;
+            --accent-light: #fae8e4;
+            --bg: #f4f5f7;
+            --surface: #ffffff;
+            --surface2: #f8f9fa;
+            --text: #1a1a1a;
+            --muted: #6b7280;
+            --border: #e5e7eb;
+            --shadow: 0 4px 24px rgba(0,0,0,0.08);
+        }
+        [data-theme="dark"] {
+            --accent: #e85d45;
+            --accent-dark: #c83c23;
+            --accent-light: #3d2018;
+            --bg: #121212;
+            --surface: #1e1e1e;
+            --surface2: #2a2a2a;
+            --text: #f0f0f0;
+            --muted: #9ca3af;
+            --border: #374151;
+            --shadow: 0 4px 24px rgba(0,0,0,0.4);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Kanit', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+        .header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 12px 20px; background: var(--surface); border-bottom: 1px solid var(--border);
+            position: sticky; top: 0; z-index: 50;
+        }
+        .header-left { display: flex; align-items: center; gap: 16px; min-width: 0; flex: 1; }
+        .header-left a { color: var(--accent); text-decoration: none; font-weight: 600; flex-shrink: 0; }
+        .header-title-input {
+            font-family: inherit; font-size: 1.1rem; font-weight: 600; color: var(--text);
+            background: transparent; border: 1px solid transparent; border-radius: 6px;
+            padding: 4px 8px; margin: -4px 0; min-width: 140px; max-width: min(420px, 42vw);
+            outline: none; transition: border-color 0.15s, background 0.15s; flex: 0 1 auto;
+        }
+        .header-title-input::placeholder { color: var(--muted); font-weight: 500; }
+        .header-title-input:hover { border-color: var(--border); }
+        .header-title-input:focus {
+            border-color: var(--accent); background: var(--surface2);
+            box-shadow: 0 0 0 2px var(--accent-light);
+        }
+        .header-actions { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+        .auth-user { font-size: 0.82rem; color: var(--muted); max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .auth-user a { color: var(--accent); text-decoration: none; font-weight: 600; }
+        .auth-user a:hover { text-decoration: underline; }
+        .auth-btn {
+            background: transparent; border: 1px solid var(--border); color: var(--text);
+            padding: 6px 12px; border-radius: 8px; cursor: pointer; font-family: inherit;
+            font-size: 0.82rem; transition: 0.15s;
+        }
+        .auth-btn:hover { border-color: var(--accent); color: var(--accent); }
+        .auth-btn.accent { background: var(--accent); color: white; border-color: var(--accent); }
+        .auth-btn.accent:hover { background: var(--accent-dark); }
+
+        .icon-btn {
+            background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+            padding: 8px 14px; border-radius: 8px; cursor: pointer; font-family: inherit;
+            font-size: 0.9rem; transition: 0.15s;
+        }
+        .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+        /* Export dropdown */
+        .export-dropdown { position: relative; }
+        .btn-export {
+            background: var(--accent); color: white; border: none;
+            padding: 8px 16px; border-radius: 8px; cursor: pointer;
+            font-family: inherit; font-weight: 600; font-size: 0.9rem;
+            display: flex; align-items: center; gap: 6px; transition: 0.15s;
+        }
+        .btn-export:hover { background: var(--accent-dark); }
+        .btn-export svg { width: 16px; height: 16px; fill: currentColor; }
+
+        .save-group { display: flex; align-items: center; gap: 8px; position: relative; }
+        .btn-save {
+            background: var(--surface2); color: var(--text); border: 1px solid var(--border);
+            padding: 8px 16px; border-radius: 8px; cursor: pointer;
+            font-family: inherit; font-weight: 600; font-size: 0.9rem;
+            display: flex; align-items: center; gap: 6px; transition: 0.15s;
+        }
+        .btn-save:hover { border-color: var(--accent); color: var(--accent); }
+        .btn-save svg { width: 16px; height: 16px; fill: currentColor; }
+        .save-feedback {
+            font-size: 0.78rem; color: var(--muted); opacity: 0;
+            transition: opacity 0.2s; white-space: nowrap; pointer-events: none;
+        }
+        .save-feedback.visible { opacity: 1; color: #2e7d32; }
+        [data-theme="dark"] .save-feedback.visible { color: #81c784; }
+
+        .export-menu {
+            display: none; position: absolute; top: calc(100% + 6px); right: 0;
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 12px; box-shadow: var(--shadow); min-width: 280px;
+            overflow: hidden; z-index: 100;
+        }
+        .export-menu.open { display: block; }
+        .export-menu-item {
+            display: flex; align-items: center; gap: 12px; width: 100%;
+            padding: 12px 16px; border: none; background: none; cursor: pointer;
+            font-family: inherit; text-align: left; color: var(--text); transition: 0.12s;
+        }
+        .export-menu-item:hover { background: var(--surface2); }
+        .export-menu-item.recommended { border-bottom: 1px solid var(--border); }
+        .export-icon {
+            width: 40px; height: 40px; border-radius: 8px; display: flex;
+            align-items: center; justify-content: center; font-weight: 700;
+            font-size: 0.7rem; flex-shrink: 0;
+        }
+        .export-icon.png { background: #e8f5e9; color: #2e7d32; }
+        .export-icon.jpeg { background: #fff3e0; color: #e65100; }
+        .export-icon.svg { background: #e3f2fd; color: #1565c0; }
+        .export-icon.pdf { background: #fce4ec; color: #c62828; }
+        [data-theme="dark"] .export-icon.png { background: #1b3a1f; color: #81c784; }
+        [data-theme="dark"] .export-icon.jpeg { background: #3d2a10; color: #ffb74d; }
+        [data-theme="dark"] .export-icon.svg { background: #0d2744; color: #64b5f6; }
+        [data-theme="dark"] .export-icon.pdf { background: #3d1520; color: #ef9a9a; }
+        .export-item-text { flex: 1; }
+        .export-item-name { font-weight: 600; font-size: 0.92rem; display: flex; align-items: center; gap: 6px; }
+        .export-badge {
+            font-size: 0.65rem; background: var(--accent-light); color: var(--accent);
+            padding: 2px 6px; border-radius: 4px; font-weight: 600;
+        }
+        .export-item-desc { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+        .layout { display: grid; grid-template-columns: 340px 1fr; gap: 0; max-width: 1400px; margin: 0 auto; min-height: calc(100vh - 53px); }
+        .panel {
+            background: var(--surface); border-right: 1px solid var(--border);
+            overflow-y: auto; max-height: calc(100vh - 53px); padding: 16px;
+        }
+        .preview-area {
+            padding: 24px; display: flex; flex-direction: column; align-items: center;
+            justify-content: flex-start; gap: 16px;
+        }
+        .preview-frame {
+            background: var(--surface); border-radius: 16px; padding: 16px;
+            box-shadow: var(--shadow); width: 100%; max-width: 640px;
+        }
+        .preview-frame img { width: 100%; border-radius: 10px; display: block; }
+
+        .section { margin-bottom: 16px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+        .section-head {
+            padding: 12px 14px; background: var(--surface2); font-weight: 600; font-size: 0.9rem;
+            cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+            user-select: none;
+        }
+        .section-head span { color: var(--accent); font-size: 1.1rem; }
+        .section-body { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+        .section.collapsed .section-body { display: none; }
+
+        label.field-label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+        select, input[type="text"], input[type="range"] { width: 100%; font-family: inherit; }
+        select, input[type="text"] {
+            padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border);
+            background: var(--surface); color: var(--text);
+        }
+
+        /* Gradient direction thumbnails */
+        .dir-thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+        .dir-thumb {
+            width: 48px; height: 48px; border-radius: 10px; border: 2px solid var(--border);
+            background: var(--surface2); cursor: pointer; padding: 4px; transition: 0.15s;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .dir-thumb:hover { border-color: var(--accent); transform: scale(1.05); }
+        .dir-thumb.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-light); }
+        .dir-thumb-preview {
+            width: 100%; height: 100%; border-radius: 6px; display: block;
+        }
+
+        .btn {
+            padding: 10px 14px; border: none; border-radius: 8px; cursor: pointer;
+            font-family: inherit; font-weight: 600; font-size: 0.9rem; transition: 0.15s;
+        }
+        .btn-primary { background: var(--accent); color: white; }
+        .btn-primary:hover { background: var(--accent-dark); }
+        .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+        .btn-secondary:hover { border-color: var(--accent); }
+        .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+        .type-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .type-btn {
+            padding: 9px 8px; border: 1px solid var(--border); border-radius: 8px;
+            background: var(--surface2); cursor: pointer; font-size: 0.85rem; font-family: inherit;
+            color: var(--text); transition: 0.15s; font-weight: 500;
+        }
+        .type-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+
+        /* Mini color tray (per card) */
+        .mini-tray {
+            background: var(--surface2); border-radius: 12px; padding: 12px;
+            border: 1px solid var(--border);
+        }
+        .color-tray {
+            background: var(--surface2); border-radius: 12px; padding: 14px;
+            border: 1px solid var(--border);
+        }
+        .color-tray-slots {
+            display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+        }
+        .color-tray-slots .palette-row { flex: 1; min-width: 0; }
+        .color-slot {
+            display: flex; flex-direction: column; align-items: center; gap: 4px;
+            cursor: pointer; position: relative;
+        }
+        .color-slot-swatch {
+            width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--border);
+            transition: 0.15s; position: relative; overflow: hidden;
+        }
+        .color-slot.active .color-slot-swatch {
+            border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-light);
+        }
+        .color-slot.dimmed .color-slot-swatch { opacity: 0.35; }
+        .color-slot-label { font-size: 0.68rem; color: var(--muted); text-align: center; max-width: 52px; line-height: 1.2; }
+        .grad-stops-row {
+            display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+        }
+        .grad-stops-list {
+            display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+            flex: 0 1 auto; min-width: 0;
+        }
+        .grad-stops-row > .color-add-btn {
+            align-self: center; flex-shrink: 0;
+            width: 32px; height: 32px;
+        }
+        .grad-stops-row > .color-add-btn::after {
+            inset: 3px; font-size: 1.1rem;
+        }
+        .grad-stops-row > .palette-row {
+            flex: 1 1 100%; min-width: 0;
+            padding-top: 4px; border-top: 1px solid var(--border);
+        }
+        .grad-stop {
+            display: flex; flex-direction: column; align-items: center; gap: 3px;
+            cursor: pointer; position: relative; flex-shrink: 0;
+        }
+        .grad-stop-swatch {
+            width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--border);
+            transition: 0.15s; position: relative;
+        }
+        .grad-stop.active .grad-stop-swatch {
+            border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-light);
+        }
+        .grad-stop-remove {
+            position: absolute; top: -3px; right: -3px; width: 14px; height: 14px;
+            border-radius: 50%; border: 1px solid var(--border); background: var(--surface);
+            color: var(--muted); font-size: 0.6rem; line-height: 1; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; padding: 0;
+            font-family: inherit; z-index: 2; opacity: 0.55;
+        }
+        .grad-stop:hover .grad-stop-remove { opacity: 1; }
+        .grad-stop-remove:hover { color: var(--accent); border-color: var(--accent); }
+        .grad-stop-label { font-size: 0.6rem; color: var(--muted); }
+        .solid-color-row {
+            display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+        }
+        .color-add-btn {
+            width: 44px; height: 44px; border-radius: 50%; border: 2px dashed var(--border);
+            background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red);
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            position: relative; transition: 0.15s; flex-shrink: 0;
+        }
+        .color-add-btn::after {
+            content: '+'; position: absolute; inset: 4px; border-radius: 50%;
+            background: var(--surface); color: var(--text); font-size: 1.4rem;
+            font-weight: 300; display: flex; align-items: center; justify-content: center;
+            line-height: 1;
+        }
+        .color-add-btn:hover { border-color: var(--accent); transform: scale(1.05); }
+        .color-picker-hidden {
+            position: absolute; width: 0; height: 0; opacity: 0; pointer-events: none;
+        }
+        .palette-row { display: flex; flex-wrap: wrap; gap: 8px; min-height: 44px; align-items: center; }
+        .palette-swatch {
+            width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--border);
+            cursor: pointer; transition: transform 0.1s, border-color 0.1s;
+        }
+        .palette-swatch:hover { transform: scale(1.12); border-color: var(--accent); }
+
+        .random-color-row {
+            display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+        }
+        .random-color-row .field-label { margin-bottom: 0; flex-shrink: 0; }
+        .random-color-row select {
+            width: auto; min-width: 72px; padding: 6px 10px; font-size: 0.85rem;
+        }
+
+        .pattern-actions { margin-bottom: 0; }
+
+        /* Panel reorder */
+        .reorder-hint {
+            display: none; font-size: 0.82rem; color: var(--accent-dark);
+            text-align: center; padding: 8px 12px; margin-bottom: 12px;
+            background: var(--accent-light); border-radius: 8px;
+            border: 1px dashed var(--accent); line-height: 1.4;
+        }
+        .panel.reorder-mode .reorder-hint { display: block; }
+        .panel-reorder-item {
+            position: relative;
+            transition: opacity 0.15s, box-shadow 0.15s, border-color 0.15s;
+        }
+        .panel.reorder-mode .panel-reorder-item { cursor: default; }
+        .panel.reorder-mode .panel-reorder-item:not(.is-dragging) .section-head,
+        .panel.reorder-mode .panel-reorder-item:not(.is-dragging) .actions-drag-bar {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+        .panel-reorder-item.is-dragging { opacity: 0.4; }
+        .panel-reorder-item.is-dragging .section-head,
+        .panel-reorder-item.is-dragging .actions-drag-bar {
+            border-style: dashed;
+            border-color: var(--accent);
+        }
+        .panel-reorder-item.drop-before::before,
+        .panel-reorder-item.drop-after::after {
+            content: '';
+            position: absolute;
+            left: 6px;
+            right: 6px;
+            height: 3px;
+            background: var(--accent);
+            border-radius: 2px;
+            z-index: 20;
+            pointer-events: none;
+            box-shadow: 0 0 0 2px var(--accent-light);
+        }
+        .panel-reorder-item.drop-before::before { top: -2px; }
+        .panel-reorder-item.drop-after::after { bottom: -2px; }
+        .section-head-left { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+        .drag-handle {
+            display: none; flex-shrink: 0; width: 22px; height: 22px;
+            align-items: center; justify-content: center; border-radius: 4px;
+            color: var(--muted); cursor: grab; touch-action: none;
+        }
+        .drag-handle svg { width: 14px; height: 14px; fill: currentColor; }
+        .panel.reorder-mode .drag-handle { display: flex; }
+        .drag-handle:hover { color: var(--accent); background: var(--accent-light); }
+        .drag-handle:active { cursor: grabbing; }
+        .pattern-actions-block { margin-bottom: 16px; }
+        .pattern-actions-block .actions-drag-bar {
+            display: none; padding: 12px 14px;
+            background: var(--surface2); border: 1px solid var(--border);
+            border-radius: 12px; font-size: 0.9rem; font-weight: 600;
+            color: var(--text); cursor: default;
+        }
+        .panel.reorder-mode .pattern-actions-block .actions-drag-bar { display: block; }
+        .panel.reorder-mode .pattern-actions-block .pattern-actions,
+        .panel.reorder-mode .pattern-actions-block .pattern-actions .btn {
+            display: none !important;
+            visibility: hidden !important;
+        }
+        .panel.reorder-mode .pattern-actions-block { margin-bottom: 8px; }
+        .panel.reorder-mode .section { margin-bottom: 8px; }
+        .panel.reorder-mode .section-body { display: none !important; }
+        .panel.reorder-mode .section-head {
+            cursor: default; border-radius: 12px;
+        }
+        .panel.reorder-mode .section-head > span:last-child { display: none; }
+        .btn-reorder-active { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+        #btn_reorder_reset { display: none; }
+
+        .range-row { display: flex; align-items: center; gap: 10px; }
+        .range-val { min-width: 42px; text-align: right; font-size: 0.85rem; color: var(--muted); }
+
+        .loading-overlay {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+            z-index: 200; justify-content: center; align-items: center;
+        }
+        .loading-overlay.active { display: flex; }
+        .loading-box { background: var(--surface); padding: 32px 48px; border-radius: 16px; text-align: center; }
+        .spinner {
+            width: 40px; height: 40px; border: 3px solid var(--border);
+            border-top-color: var(--accent); border-radius: 50%;
+            animation: spin 0.8s linear infinite; margin: 12px auto 0;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .modal-overlay {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+            z-index: 300; justify-content: center; align-items: center; padding: 20px;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal {
+            background: var(--surface); border-radius: 16px; max-width: 480px; width: 100%;
+            padding: 28px; box-shadow: var(--shadow);
+        }
+        .modal h2 { color: var(--accent); margin-bottom: 8px; }
+        .modal p { color: var(--muted); line-height: 1.6; margin-bottom: 20px; }
+        .modal-steps { display: flex; gap: 6px; margin-bottom: 20px; }
+        .modal-step-dot { flex: 1; height: 4px; border-radius: 2px; background: var(--border); }
+        .modal-step-dot.done { background: var(--accent); }
+        .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+        .hint { font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
+
+        @media (max-width: 900px) {
+            .layout { grid-template-columns: 1fr; }
+            .panel { max-height: none; border-right: none; border-bottom: 1px solid var(--border); }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-left">
+            <a href="/">← หน้าแรก</a>
+            <input type="text" class="header-title-input" id="design_name"
+                placeholder="ลาย Mod 9 #42" maxlength="100" aria-label="ชื่อลาย" spellcheck="false">
+        </div>
+        <div class="header-actions">
+            <span class="auth-user" id="auth_user" style="display:none"></span>
+            <button type="button" class="auth-btn" id="btn_auth_login" style="display:none">เข้าสู่ระบบ</button>
+            <button type="button" class="auth-btn accent" id="btn_auth_signup" style="display:none">สมัครสมาชิก</button>
+            <button type="button" class="auth-btn" id="btn_auth_logout" style="display:none">ออกจากระบบ</button>
+            <div class="save-group">
+                <button class="btn-save" id="btn_save" type="button" title="บันทึกลงประวัติ">
+                    <svg viewBox="0 0 24 24"><path d="M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"/></svg>
+                    บันทึกประวัติ
+                </button>
+                <span class="save-feedback" id="save_feedback" aria-live="polite"></span>
+            </div>
+            <div class="export-dropdown" id="export_dropdown">
+                <button class="btn-export" id="btn_export" type="button">
+                    <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+                    ส่งออก
+                </button>
+                <div class="export-menu" id="export_menu">
+                    <button class="export-menu-item recommended" type="button" onclick="download('png'); closeExportMenu()">
+                        <div class="export-icon png">PNG</div>
+                        <div class="export-item-text">
+                            <div class="export-item-name">PNG <span class="export-badge">แนะนำ</span></div>
+                            <div class="export-item-desc">คุณภาพสูง รองรับพื้นหลังโปร่งใส</div>
+                        </div>
+                    </button>
+                    <button class="export-menu-item" type="button" onclick="download('jpeg'); closeExportMenu()">
+                        <div class="export-icon jpeg">JPG</div>
+                        <div class="export-item-text">
+                            <div class="export-item-name">JPEG</div>
+                            <div class="export-item-desc">ไฟล์เล็ก เหมาะแชร์ออนไลน์</div>
+                        </div>
+                    </button>
+                    <button class="export-menu-item" type="button" onclick="download('svg'); closeExportMenu()">
+                        <div class="export-icon svg">SVG</div>
+                        <div class="export-item-text">
+                            <div class="export-item-name">SVG</div>
+                            <div class="export-item-desc">แก้ไขต่อใน Illustrator ได้</div>
+                        </div>
+                    </button>
+                    <button class="export-menu-item" type="button" onclick="download('pdf'); closeExportMenu()">
+                        <div class="export-icon pdf">PDF</div>
+                        <div class="export-item-text">
+                            <div class="export-item-name">PDF</div>
+                            <div class="export-item-desc">เหมาะสำหรับพิมพ์งาน</div>
+                        </div>
+                    </button>
+                </div>
+            </div>
+            <button class="icon-btn" id="btn_reorder_toggle" title="จัดเรียงแผงด้านซ้าย" type="button">จัดเรียง</button>
+            <button class="icon-btn" id="btn_reorder_reset" title="คืนค่าลำดับเริ่มต้น" type="button">รีเซ็ตลำดับ</button>
+            <button class="icon-btn" id="btn_tutorial" title="วิธีใช้งาน" type="button">วิธีใช้</button>
+        </div>
+    </header>
+
+    <div class="layout">
+        <aside class="panel" id="design_panel">
+            <p class="reorder-hint" id="reorder_hint">ลากจากแถบ ≡ · เส้นสีแดงแสดงตำแหน่งที่จะวางระหว่างการ์ด</p>
+            <div class="section panel-reorder-item" id="sec_pattern" data-panel-id="sec_pattern">
+                <div class="section-head" onclick="toggleSection('sec_pattern', event)">
+                    <span class="section-head-left">
+                        <span class="drag-handle" title="ลากเพื่อจัดเรียง" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5h2v2H9V5zm0 6h2v2H9v-2zm0 6h2v2H9v-2zm4-12h2v2h-2V5zm0 6h2v2h-2v-2zm0 6h2v2h-2v-2z"/></svg></span>
+                        โหมดลาย
+                    </span>
+                    <span>−</span>
+                </div>
+                <div class="section-body">
+                    <div>
+                        <label class="field-label">โหมดคำนวณ</label>
+                        <select id="mode">
+                            <option value="multiplication">การคูณ mod 9</option>
+                            <option value="addition">การบวก mod 9</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="field-label">Seed (รหัสลาย)</label>
+                        <input type="text" id="seed_val" value="42">
+                        <p class="hint" id="seed_hint" style="margin-top:4px">Seed 0–222,039,271,040 · เลขเดิม = ลายเดิม</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section panel-reorder-item" id="sec_fill" data-panel-id="sec_fill">
+                <div class="section-head" onclick="toggleSection('sec_fill', event)">
+                    <span class="section-head-left">
+                        <span class="drag-handle" title="ลากเพื่อจัดเรียง" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5h2v2H9V5zm0 6h2v2H9v-2zm0 6h2v2H9v-2zm4-12h2v2h-2V5zm0 6h2v2h-2v-2zm0 6h2v2h-2v-2z"/></svg></span>
+                        สีลาย
+                    </span>
+                    <span>−</span>
+                </div>
+                <div class="section-body">
+                    <div class="type-toggle">
+                        <button class="type-btn fill-type-btn" data-val="solid" type="button" onclick="setFillType('solid')">สีเดียว</button>
+                        <button class="type-btn fill-type-btn active" data-val="gradient" type="button" onclick="setFillType('gradient')">ไล่สี</button>
+                    </div>
+                    <div class="mini-tray">
+                        <div id="fill_solid_ui" class="solid-color-row" style="display:none">
+                            <button class="color-add-btn" type="button" title="เลือกสีใหม่" onclick="openColorPicker('fill')"></button>
+                            <div class="color-slot active" data-target="fill" onclick="selectSolidColor('fill')">
+                                <div class="color-slot-swatch" id="swatch_fill_solid" style="background:#610019"></div>
+                                <span class="color-slot-label">สีหลัก</span>
+                            </div>
+                            <div class="palette-row" id="palette_fill"></div>
+                        </div>
+                        <div id="fill_grad_stops_ui" class="grad-stops-row">
+                            <div id="fill_grad_stops" class="grad-stops-list"></div>
+                            <button class="color-add-btn" type="button" title="เพิ่มสี" onclick="addGradientStop('fill')"></button>
+                            <div class="palette-row" id="palette_fill_grad"></div>
+                        </div>
+                    </div>
+                    <div id="fill_grad_ui">
+                        <label class="field-label">ทิศทางไล่สีลาย</label>
+                        <div class="dir-thumbs" id="fill_dir_btns">
+                            <button class="dir-thumb" data-dir="horizontal" type="button" onclick="setDir('fill',this)" title="แนวนอน">
+                                <span class="dir-thumb-preview" data-dir="horizontal" data-kind="fill"></span>
+                            </button>
+                            <button class="dir-thumb" data-dir="vertical" type="button" onclick="setDir('fill',this)" title="แนวตั้ง">
+                                <span class="dir-thumb-preview" data-dir="vertical" data-kind="fill"></span>
+                            </button>
+                            <button class="dir-thumb active" data-dir="diagonal" type="button" onclick="setDir('fill',this)" title="ทแยงลง">
+                                <span class="dir-thumb-preview" data-dir="diagonal" data-kind="fill"></span>
+                            </button>
+                            <button class="dir-thumb" data-dir="diagonal_up" type="button" onclick="setDir('fill',this)" title="ทแยงขึ้น">
+                                <span class="dir-thumb-preview" data-dir="diagonal_up" data-kind="fill"></span>
+                            </button>
+                            <button class="dir-thumb" data-dir="radial" type="button" onclick="setDir('fill',this)" title="วงกลม">
+                                <span class="dir-thumb-preview" data-dir="radial" data-kind="fill"></span>
+                            </button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="field-label">ความโปร่งใสลาย</label>
+                        <div class="range-row">
+                            <input type="range" id="opacity" min="0" max="100" value="100">
+                            <span class="range-val" id="opacity_val">100%</span>
+                        </div>
+                    </div>
+                    <div id="fill_random_row" class="random-color-row">
+                        <label class="field-label" for="fill_color_count">จำนวนสี</label>
+                        <select id="fill_color_count" aria-label="จำนวนสีสำหรับสุ่มไล่สีลาย">
+                            <option value="2">2</option>
+                            <option value="3" selected>3</option>
+                            <option value="4">4</option>
+                            <option value="5">5</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-secondary" style="width:100%" type="button" onclick="randomizeColors()">สุ่มสีลาย</button>
+                </div>
+            </div>
+
+            <div class="panel-reorder-item pattern-actions-block" id="panel_actions" data-panel-id="panel_actions">
+                <div class="actions-drag-bar">
+                    <span class="section-head-left">
+                        <span class="drag-handle" title="ลากเพื่อจัดเรียง" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5h2v2H9V5zm0 6h2v2H9v-2zm0 6h2v2H9v-2zm4-12h2v2h-2V5zm0 6h2v2h-2v-2zm0 6h2v2h-2v-2z"/></svg></span>
+                        สุ่มทั้งหมด
+                    </span>
+                </div>
+                <div class="pattern-actions">
+                    <button class="btn btn-secondary" style="width:100%" type="button" onclick="randomizeAll()">สุ่มทั้งหมด</button>
+                </div>
+            </div>
+
+            <div class="section panel-reorder-item" id="sec_bg" data-panel-id="sec_bg">
+                <div class="section-head" onclick="toggleSection('sec_bg', event)">
+                    <span class="section-head-left">
+                        <span class="drag-handle" title="ลากเพื่อจัดเรียง" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5h2v2H9V5zm0 6h2v2H9v-2zm0 6h2v2H9v-2zm4-12h2v2h-2V5zm0 6h2v2h-2v-2zm0 6h2v2h-2v-2z"/></svg></span>
+                        พื้นหลัง
+                    </span>
+                    <span>−</span>
+                </div>
+                <div class="section-body">
+                    <div class="type-toggle">
+                        <button class="type-btn bg-type-btn active" data-val="solid" type="button" onclick="setBgType('solid')">สีเดียว</button>
+                        <button class="type-btn bg-type-btn" data-val="gradient" type="button" onclick="setBgType('gradient')">ไล่สี</button>
+                    </div>
+                    <div class="mini-tray">
+                        <div id="bg_solid_ui" class="solid-color-row">
+                            <button class="color-add-btn" type="button" title="เลือกสีใหม่" onclick="openColorPicker('bg')"></button>
+                            <div class="color-slot active" data-target="bg" onclick="selectSolidColor('bg')">
+                                <div class="color-slot-swatch" id="swatch_bg_solid" style="background:#ffffff"></div>
+                                <span class="color-slot-label">สีหลัก</span>
+                            </div>
+                            <div class="palette-row" id="palette_bg"></div>
+                        </div>
+                        <div id="bg_grad_stops_ui" class="grad-stops-row" style="display:none">
+                            <div id="bg_grad_stops" class="grad-stops-list"></div>
+                            <button class="color-add-btn" type="button" title="เพิ่มสี" onclick="addGradientStop('bg')"></button>
+                            <div class="palette-row" id="palette_bg_grad"></div>
+                        </div>
+                    </div>
+                    <div id="bg_grad_ui" style="display:none">
+                        <label class="field-label">ทิศทางไล่สีพื้นหลัง</label>
+                        <div class="dir-thumbs" id="bg_dir_btns">
+                            <button class="dir-thumb" data-dir="horizontal" type="button" onclick="setDir('bg',this)" title="แนวนอน">
+                                <span class="dir-thumb-preview" data-dir="horizontal" data-kind="bg"></span>
+                            </button>
+                            <button class="dir-thumb" data-dir="vertical" type="button" onclick="setDir('bg',this)" title="แนวตั้ง">
+                                <span class="dir-thumb-preview" data-dir="vertical" data-kind="bg"></span>
+                            </button>
+                            <button class="dir-thumb active" data-dir="diagonal" type="button" onclick="setDir('bg',this)" title="ทแยง">
+                                <span class="dir-thumb-preview" data-dir="diagonal" data-kind="bg"></span>
+                            </button>
+                            <button class="dir-thumb" data-dir="radial" type="button" onclick="setDir('bg',this)" title="วงกลม">
+                                <span class="dir-thumb-preview" data-dir="radial" data-kind="bg"></span>
+                            </button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="field-label">ความเข้มสีพื้นหลัง</label>
+                        <div class="range-row">
+                            <input type="range" id="bg_opacity" min="0" max="100" value="100">
+                            <span class="range-val" id="bg_opacity_val">100%</span>
+                        </div>
+                    </div>
+                    <div id="bg_random_row" class="random-color-row" style="display:none">
+                        <label class="field-label" for="bg_color_count">จำนวนสี</label>
+                        <select id="bg_color_count" aria-label="จำนวนสีสำหรับสุ่มไล่สีพื้นหลัง">
+                            <option value="2">2</option>
+                            <option value="3" selected>3</option>
+                            <option value="4">4</option>
+                            <option value="5">5</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-secondary" style="width:100%" type="button" onclick="randomizeBgColors()">สุ่มสีพื้นหลัง</button>
+                </div>
+            </div>
+
+            <div class="section panel-reorder-item" id="sec_grid" data-panel-id="sec_grid">
+                <div class="section-head" onclick="toggleSection('sec_grid', event)">
+                    <span class="section-head-left">
+                        <span class="drag-handle" title="ลากเพื่อจัดเรียง" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5h2v2H9V5zm0 6h2v2H9v-2zm0 6h2v2H9v-2zm4-12h2v2h-2V5zm0 6h2v2h-2v-2zm0 6h2v2h-2v-2z"/></svg></span>
+                        เส้นตาราง
+                    </span>
+                    <span>−</span>
+                </div>
+                <div class="section-body">
+                    <div>
+                        <label class="field-label">ความเข้มเส้นตาราง</label>
+                        <div class="range-row">
+                            <input type="range" id="line_opacity" min="0" max="100" value="50">
+                            <span class="range-val" id="line_opacity_val">50%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <input type="color" class="color-picker-hidden" id="color_picker" value="#610019">
+
+        <main class="preview-area">
+            <div class="preview-frame">
+                <img id="pattern_img" src="" alt="ตัวอย่างลาย">
+            </div>
+            <p class="hint">ภาพอัปเดตอัตโนมัติเมื่อเปลี่ยนค่า · บันทึกประวัติอัตโนมัติหลังแก้ไข · ส่งออกได้จากปุ่มมุมขวาบน</p>
+        </main>
+    </div>
+
+    <div class="modal-overlay" id="auth_modal">
+        <div class="modal">
+            <h2 id="auth_modal_title">เข้าสู่ระบบ</h2>
+            <p id="auth_modal_desc">เข้าสู่ระบบเพื่อบันทึกประวัติลายบนคลาวด์</p>
+            <form id="auth_form">
+                <div class="form-field" style="margin-bottom:14px">
+                    <label class="field-label" for="auth_username">ชื่อผู้ใช้</label>
+                    <input type="text" id="auth_username" pattern="[a-zA-Z0-9_]{3,20}" minlength="3" maxlength="20" required autocomplete="username" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:inherit">
+                </div>
+                <div class="form-field" style="margin-bottom:14px">
+                    <label class="field-label" for="auth_password">รหัสผ่าน</label>
+                    <input type="password" id="auth_password" required minlength="6" autocomplete="current-password" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:inherit">
+                </div>
+                <div class="form-field" id="auth_confirm_field" style="margin-bottom:14px;display:none">
+                    <label class="field-label" for="auth_confirm">ยืนยันรหัสผ่าน</label>
+                    <input type="password" id="auth_confirm" minlength="6" autocomplete="new-password" style="width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:inherit">
+                </div>
+                <p id="auth_error" role="alert" aria-live="polite" style="color:var(--accent);font-size:0.85rem;min-height:1.2em;margin-bottom:12px"></p>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" id="auth_cancel">ยกเลิก</button>
+                    <button type="submit" class="btn btn-primary" id="auth_submit">เข้าสู่ระบบ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="loading-overlay" id="loading_overlay">
+        <div class="loading-box"><div>กำลังสร้างลาย...</div><div class="spinner"></div></div>
+    </div>
+
+    <div class="modal-overlay" id="tutorial_modal">
+        <div class="modal">
+            <h2 id="tut_title">ยินดีต้อนรับ</h2>
+            <p id="tut_text"></p>
+            <div class="modal-steps" id="tut_dots"></div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="tut_skip" type="button">ข้าม</button>
+                <button class="btn btn-primary" id="tut_next" type="button">ถัดไป</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SEED_MAX = 222039271040;
+        const GRAD_MAX_STOPS = 5;
+        const HISTORY_KEY = 'webmod9_history';
+        const PALETTE_KEY = 'webmod9_palette';
+        const THEME_KEY = 'webmod9_theme';
+        const TUTORIAL_KEY = 'webmod9_tutorial_done';
+        const PANEL_ORDER_KEY = 'webmod9_panel_order';
+        const DEFAULT_PANEL_ORDER = ['sec_pattern', 'sec_fill', 'panel_actions', 'sec_bg', 'sec_grid'];
+        const AUTO_SAVE_DEBOUNCE_MS = 1500;
+
+        let currentUser = null;
+        let authMode = 'login';
+        let currentHistoryId = null;
+        let userHasInteracted = false;
+        let autoSaveTimer;
+
+        async function apiFetch(path, options = {}) {
+            const res = await fetch(path, {
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+                ...options,
+            });
+            const data = await res.json().catch(() => ({}));
+            return { res, data };
+        }
+
+        function userDisplayLabel(user) {
+            return '@' + (user.username || 'user');
+        }
+
+        function updateAuthUi() {
+            const userEl = document.getElementById('auth_user');
+            const loginBtn = document.getElementById('btn_auth_login');
+            const signupBtn = document.getElementById('btn_auth_signup');
+            const logoutBtn = document.getElementById('btn_auth_logout');
+            if (currentUser) {
+                const label = userDisplayLabel(currentUser);
+                userEl.innerHTML = `<a href="/profile" title="@${currentUser.username}">${label}</a>`;
+                userEl.style.display = '';
+                logoutBtn.style.display = '';
+                loginBtn.style.display = 'none';
+                signupBtn.style.display = 'none';
+            } else {
+                userEl.style.display = 'none';
+                logoutBtn.style.display = 'none';
+                loginBtn.style.display = '';
+                signupBtn.style.display = '';
+            }
+        }
+
+        function openAuthModal(mode) {
+            authMode = mode;
+            const isRegister = mode === 'register';
+            document.getElementById('auth_modal_title').textContent = isRegister ? 'สมัครสมาชิก' : 'เข้าสู่ระบบ';
+            document.getElementById('auth_modal_desc').textContent = isRegister
+                ? 'สร้างบัญชีเพื่อบันทึกประวัติลายบนคลาวด์'
+                : 'เข้าสู่ระบบเพื่อบันทึกประวัติลายบนคลาวด์';
+            document.getElementById('auth_submit').textContent = isRegister ? 'สมัครสมาชิก' : 'เข้าสู่ระบบ';
+            document.getElementById('auth_confirm_field').style.display = isRegister ? '' : 'none';
+            document.getElementById('auth_confirm').required = isRegister;
+            document.getElementById('auth_password').autocomplete = isRegister ? 'new-password' : 'current-password';
+            document.getElementById('auth_error').textContent = '';
+            document.getElementById('auth_form').reset();
+            document.getElementById('auth_modal').classList.add('active');
+            document.getElementById('auth_username').focus();
+        }
+
+        function closeAuthModal() {
+            document.getElementById('auth_modal').classList.remove('active');
+        }
+
+        async function checkSession() {
+            const { res, data } = await apiFetch('/api/me');
+            currentUser = res.ok ? data.user : null;
+            updateAuthUi();
+        }
+
+        async function logout() {
+            await apiFetch('/api/logout', { method: 'POST' });
+            currentUser = null;
+            updateAuthUi();
+        }
+
+        function initAuth() {
+            document.getElementById('btn_auth_login').onclick = () => openAuthModal('login');
+            document.getElementById('btn_auth_signup').onclick = () => openAuthModal('register');
+            document.getElementById('btn_auth_logout').onclick = logout;
+            document.getElementById('auth_cancel').onclick = closeAuthModal;
+            document.getElementById('auth_modal').onclick = e => {
+                if (e.target === e.currentTarget) closeAuthModal();
+            };
+            document.getElementById('auth_form').onsubmit = async e => {
+                e.preventDefault();
+                const errEl = document.getElementById('auth_error');
+                const submitBtn = document.getElementById('auth_submit');
+                const username = document.getElementById('auth_username').value.trim().toLowerCase();
+                const password = document.getElementById('auth_password').value;
+                errEl.textContent = '';
+                if (!username) {
+                    errEl.textContent = 'กรุณากรอกชื่อผู้ใช้';
+                    return;
+                }
+                if (authMode === 'register') {
+                    const confirm = document.getElementById('auth_confirm').value;
+                    if (password !== confirm) {
+                        errEl.textContent = 'รหัสผ่านไม่ตรงกัน';
+                        return;
+                    }
+                }
+                submitBtn.disabled = true;
+                const endpoint = authMode === 'register' ? '/api/register' : '/api/login';
+                try {
+                    const { res, data } = await apiFetch(endpoint, {
+                        method: 'POST',
+                        body: JSON.stringify({ username, password }),
+                    });
+                    if (!res.ok) {
+                        errEl.textContent = data.error || `เกิดข้อผิดพลาด (${res.status})`;
+                        return;
+                    }
+                    currentUser = data.user;
+                    if (authMode === 'register') {
+                        errEl.style.color = 'var(--accent)';
+                        errEl.textContent = `สมัครสำเร็จ! ชื่อผู้ใช้ของคุณคือ @${data.user.username}`;
+                        await new Promise(r => setTimeout(r, 1200));
+                        errEl.style.color = '';
+                    }
+                    closeAuthModal();
+                    updateAuthUi();
+                } catch {
+                    errEl.textContent = 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้';
+                } finally {
+                    submitBtn.disabled = false;
+                }
+            };
+            checkSession();
+        }
+
+        let fillType = 'gradient';
+        let bgType = 'solid';
+        let fillDir = 'diagonal';
+        let bgDir = 'diagonal';
+        let fillColors = ['#610019', '#ffcc00'];
+        let bgColors = ['#ffffff', '#f0e6e4'];
+        let activeGradKind = 'fill';
+        let activeGradIndex = 0;
+        let pendingAddKind = null;
+        let nameCustomized = false;
+
+        function defaultDesignName(seed) {
+            return `ลาย Mod 9 #${seed}`;
+        }
+
+        function sanitizeFilename(name) {
+            const fallback = 'mod9_pattern';
+            if (!name || !name.trim()) return fallback;
+            const s = name.trim()
+                .replace(/[\\/:*?"<>|]/g, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+            return s || fallback;
+        }
+
+        function getDesignName() {
+            const v = document.getElementById('design_name').value.trim();
+            return v || defaultDesignName(document.getElementById('seed_val').value);
+        }
+
+        function updateDocumentTitle() {
+            document.title = getDesignName();
+        }
+
+        function suggestDefaultName() {
+            if (!nameCustomized) {
+                document.getElementById('design_name').value =
+                    defaultDesignName(document.getElementById('seed_val').value);
+                updateDocumentTitle();
+            }
+        }
+        let reorderEditMode = false;
+        let draggedPanelItem = null;
+
+        const TUTORIAL = [
+            { title: 'ยินดีต้อนรับ', text: 'เครื่องมือนี้สร้างลาย geometric จากคณิตศาสตร์ mod 9 ด้านซ้ายคือตัวปรับแต่ง ด้านขวาคือตัวอย่างลายแบบเรียลไทม์' },
+            { title: 'โหมดลาย', text: 'เลือกวิธีคำนวณ (คูณ/บวก) แล้วกด "สุ่มทั้งหมด" เพื่อลายและสีใหม่ หรือใส่ Seed เพื่อกลับมาลายเดิม' },
+            { title: 'สีลาย & พื้นหลัง', text: 'แต่ละการ์ดมีถาดสีของตัวเอง คลิกวงกลมสีแล้วกด + เพื่อเลือกสี สีที่เลือกจะซิงก์กันทั้งสองการ์ด' },
+            { title: 'เส้นตาราง', text: 'ปรับความเข้มเส้นตารางแยกจากสีพื้นหลัง ความเข้มสีพื้นหลังอยู่ในการ์ดพื้นหลัง' },
+            { title: 'ส่งออก & ประวัติ', text: 'ดาวน์โหลด PNG/JPEG/SVG/PDF จากปุ่ม "ส่งออก" มุมขวาบน ลายจะบันทึกอัตโนมัติ หรือกด "บันทึกประวัติ" ข้างๆ ได้' },
+        ];
+        let tutStep = 0;
+
+        const DIR_MAP = {
+            horizontal: 'to right',
+            vertical: 'to bottom',
+            diagonal: 'to bottom right',
+            diagonal_up: 'to top right',
+            radial: 'radial'
+        };
+
+        function gradCss(dir, colors) {
+            const stops = colors.join(', ');
+            if (dir === 'radial') return `radial-gradient(circle, ${stops})`;
+            return `linear-gradient(${DIR_MAP[dir] || 'to right'}, ${stops})`;
+        }
+
+        function normHexInput(hex) {
+            if (!hex) return '#000000';
+            const h = hex.replace('#', '').trim();
+            return '#' + (h.length === 3 ? h.split('').map(c => c + c).join('') : h).slice(0, 6);
+        }
+
+        function colorsForKind(kind) {
+            return kind === 'fill' ? fillColors : bgColors;
+        }
+
+        function setColorsForKind(kind, colors) {
+            if (kind === 'fill') fillColors = colors;
+            else bgColors = colors;
+        }
+
+        function syncSolidSwatches() {
+            document.getElementById('swatch_fill_solid').style.background = fillColors[0];
+            document.getElementById('swatch_bg_solid').style.background = bgColors[0];
+        }
+
+        function renderGradientStops(kind) {
+            const colors = colorsForKind(kind);
+            const container = document.getElementById(kind + '_grad_stops');
+            container.innerHTML = '';
+            colors.forEach((hex, i) => {
+                const wrap = document.createElement('div');
+                wrap.className = 'grad-stop' + (kind === activeGradKind && i === activeGradIndex ? ' active' : '');
+                wrap.title = 'คลิกเพื่อแก้สี';
+                const swatch = document.createElement('div');
+                swatch.className = 'grad-stop-swatch';
+                swatch.style.background = hex;
+                const label = document.createElement('span');
+                label.className = 'grad-stop-label';
+                label.textContent = i + 1;
+                if (colors.length > 2) {
+                    const rm = document.createElement('button');
+                    rm.type = 'button';
+                    rm.className = 'grad-stop-remove';
+                    rm.textContent = 'x';
+                    rm.title = 'ลบสี';
+                    rm.onclick = e => { e.stopPropagation(); removeGradientStop(kind, i); };
+                    wrap.appendChild(rm);
+                }
+                wrap.onclick = () => {
+                    selectGradientStop(kind, i);
+                    document.getElementById('color_picker').click();
+                };
+                wrap.oncontextmenu = e => {
+                    if (colors.length > 2) { e.preventDefault(); removeGradientStop(kind, i); }
+                };
+                wrap.appendChild(swatch);
+                wrap.appendChild(label);
+                container.appendChild(wrap);
+            });
+            updateGradAddButton(kind);
+        }
+
+        function updateGradAddButton(kind) {
+            const ui = document.getElementById(kind + '_grad_stops_ui');
+            if (!ui) return;
+            const addBtn = ui.querySelector('.color-add-btn');
+            if (!addBtn) return;
+            const atMax = colorsForKind(kind).length >= GRAD_MAX_STOPS;
+            addBtn.style.display = atMax ? 'none' : 'flex';
+            addBtn.disabled = atMax;
+            addBtn.title = atMax ? `สูงสุด ${GRAD_MAX_STOPS} สี` : 'เพิ่มสี';
+        }
+
+        function selectGradientStop(kind, index) {
+            activeGradKind = kind;
+            activeGradIndex = index;
+            renderGradientStops('fill');
+            renderGradientStops('bg');
+            const picker = document.getElementById('color_picker');
+            picker.value = colorsForKind(kind)[index];
+        }
+
+        function addGradientStop(kind) {
+            const colors = colorsForKind(kind);
+            if (colors.length >= GRAD_MAX_STOPS) return;
+            pendingAddKind = kind;
+            const picker = document.getElementById('color_picker');
+            picker.value = colors[colors.length - 1];
+            picker.click();
+        }
+
+        function removeGradientStop(kind, index) {
+            const colors = colorsForKind(kind);
+            if (colors.length <= 2) return;
+            colors.splice(index, 1);
+            setColorsForKind(kind, colors);
+            syncColorCountDropdown(kind);
+            if (activeGradKind === kind) {
+                activeGradIndex = Math.min(activeGradIndex, colors.length - 1);
+            }
+            renderGradientStops('fill');
+            renderGradientStops('bg');
+            updateGradPreviews();
+            update();
+        }
+
+        function selectSolidColor(kind) {
+            activeGradKind = kind;
+            activeGradIndex = 0;
+            const picker = document.getElementById('color_picker');
+            picker.value = colorsForKind(kind)[0];
+        }
+
+        function openColorPicker(kind) {
+            activeGradKind = kind;
+            if ((kind === 'fill' && fillType === 'gradient') || (kind === 'bg' && bgType === 'gradient')) {
+                addGradientStop(kind);
+                return;
+            }
+            activeGradIndex = 0;
+            document.getElementById('color_picker').value = colorsForKind(kind)[0];
+            document.getElementById('color_picker').click();
+        }
+
+        function onPickerChange(picker) {
+            markUserInteraction();
+            const hex = normHexInput(picker.value);
+            if (pendingAddKind) {
+                const kind = pendingAddKind;
+                pendingAddKind = null;
+                const colors = colorsForKind(kind);
+                colors.push(hex);
+                setColorsForKind(kind, colors);
+                syncColorCountDropdown(kind);
+                selectGradientStop(kind, colors.length - 1);
+            } else if (fillType === 'gradient' && activeGradKind === 'fill') {
+                fillColors[activeGradIndex] = hex;
+            } else if (bgType === 'gradient' && activeGradKind === 'bg') {
+                bgColors[activeGradIndex] = hex;
+            } else if (activeGradKind === 'fill') {
+                fillColors[0] = hex;
+            } else {
+                bgColors[0] = hex;
+            }
+            addToPalette(hex);
+            syncSolidSwatches();
+            renderGradientStops('fill');
+            renderGradientStops('bg');
+            updateGradPreviews();
+            update();
+        }
+
+        function syncColorUi() {
+            const fillGrad = fillType === 'gradient';
+            const bgGrad = bgType === 'gradient';
+            document.getElementById('fill_solid_ui').style.display = fillGrad ? 'none' : 'flex';
+            document.getElementById('fill_grad_stops_ui').style.display = fillGrad ? 'flex' : 'none';
+            document.getElementById('bg_solid_ui').style.display = bgGrad ? 'none' : 'flex';
+            document.getElementById('bg_grad_stops_ui').style.display = bgGrad ? 'flex' : 'none';
+            document.getElementById('fill_random_row').style.display = fillGrad ? 'flex' : 'none';
+            document.getElementById('bg_random_row').style.display = bgGrad ? 'flex' : 'none';
+            syncSolidSwatches();
+            renderGradientStops('fill');
+            renderGradientStops('bg');
+        }
+
+        function toggleSection(id, e) {
+            if (reorderEditMode) return;
+            if (e && e.target.closest('.drag-handle')) return;
+            document.getElementById(id).classList.toggle('collapsed');
+        }
+
+        function loadPanelOrder() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(PANEL_ORDER_KEY) || 'null');
+                if (!Array.isArray(saved) || saved.length !== DEFAULT_PANEL_ORDER.length) return [...DEFAULT_PANEL_ORDER];
+                const valid = saved.every(id => DEFAULT_PANEL_ORDER.includes(id));
+                const unique = new Set(saved).size === saved.length;
+                return valid && unique ? saved : [...DEFAULT_PANEL_ORDER];
+            } catch {
+                return [...DEFAULT_PANEL_ORDER];
+            }
+        }
+
+        function savePanelOrder(order) {
+            localStorage.setItem(PANEL_ORDER_KEY, JSON.stringify(order));
+        }
+
+        function getCurrentPanelOrder() {
+            return [...document.querySelectorAll('#design_panel .panel-reorder-item')].map(el => el.dataset.panelId);
+        }
+
+        function applyPanelOrder(order) {
+            const panel = document.getElementById('design_panel');
+            const items = {};
+            panel.querySelectorAll('.panel-reorder-item').forEach(el => {
+                items[el.dataset.panelId] = el;
+            });
+            order.forEach(id => {
+                if (items[id]) panel.appendChild(items[id]);
+            });
+        }
+
+        let dropTarget = null;
+
+        function clearDragOverStates() {
+            dropTarget = null;
+            document.querySelectorAll('.panel-reorder-item').forEach(el => {
+                el.classList.remove('drop-before', 'drop-after', 'is-dragging');
+            });
+        }
+
+        function getDropPosition(item, clientY) {
+            const rect = item.getBoundingClientRect();
+            return clientY < rect.top + rect.height / 2 ? 'before' : 'after';
+        }
+
+        function setDropIndicator(item, position) {
+            if (!item || item === draggedPanelItem) return;
+            document.querySelectorAll('.panel-reorder-item').forEach(el => {
+                el.classList.remove('drop-before', 'drop-after');
+            });
+            if (draggedPanelItem) draggedPanelItem.classList.add('is-dragging');
+            item.classList.add(position === 'before' ? 'drop-before' : 'drop-after');
+            dropTarget = { id: item.dataset.panelId, position };
+        }
+
+        function movePanelItem(dragId, targetId, position) {
+            if (!dragId || !targetId || dragId === targetId) return;
+            const panel = document.getElementById('design_panel');
+            const dragEl = panel.querySelector(`[data-panel-id="${dragId}"]`);
+            const targetEl = panel.querySelector(`[data-panel-id="${targetId}"]`);
+            if (!dragEl || !targetEl) return;
+            if (position === 'before') {
+                targetEl.before(dragEl);
+            } else {
+                targetEl.after(dragEl);
+            }
+            savePanelOrder(getCurrentPanelOrder());
+        }
+
+        function setReorderEditMode(on) {
+            reorderEditMode = on;
+            const panel = document.getElementById('design_panel');
+            const toggleBtn = document.getElementById('btn_reorder_toggle');
+            const resetBtn = document.getElementById('btn_reorder_reset');
+            panel.classList.toggle('reorder-mode', on);
+            toggleBtn.textContent = on ? 'เสร็จสิ้น' : 'จัดเรียง';
+            toggleBtn.classList.toggle('btn-reorder-active', on);
+            resetBtn.style.display = on ? '' : 'none';
+            document.querySelectorAll('.drag-handle').forEach(handle => {
+                handle.draggable = on;
+            });
+            if (on) {
+                panel.querySelectorAll('.section').forEach(sec => sec.classList.add('collapsed'));
+            } else {
+                panel.querySelectorAll('.section').forEach(sec => sec.classList.remove('collapsed'));
+                clearDragOverStates();
+            }
+        }
+
+        function initPanelReorder() {
+            applyPanelOrder(loadPanelOrder());
+
+            document.querySelectorAll('.drag-handle').forEach(handle => {
+                handle.addEventListener('mousedown', e => e.stopPropagation());
+                handle.addEventListener('click', e => e.stopPropagation());
+
+                handle.addEventListener('dragstart', e => {
+                    if (!reorderEditMode) {
+                        e.preventDefault();
+                        return;
+                    }
+                    const item = handle.closest('.panel-reorder-item');
+                    if (!item) return;
+                    draggedPanelItem = item;
+                    item.classList.add('is-dragging');
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', item.dataset.panelId);
+                });
+
+                handle.addEventListener('dragend', () => {
+                    draggedPanelItem = null;
+                    clearDragOverStates();
+                });
+            });
+
+            const panel = document.getElementById('design_panel');
+
+            document.querySelectorAll('.panel-reorder-item').forEach(item => {
+                item.addEventListener('dragover', e => {
+                    if (!reorderEditMode || !draggedPanelItem || item === draggedPanelItem) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    e.dataTransfer.dropEffect = 'move';
+                    setDropIndicator(item, getDropPosition(item, e.clientY));
+                });
+
+                item.addEventListener('dragleave', e => {
+                    if (!item.contains(e.relatedTarget) && dropTarget && dropTarget.id === item.dataset.panelId) {
+                        item.classList.remove('drop-before', 'drop-after');
+                        dropTarget = null;
+                    }
+                });
+
+                item.addEventListener('drop', e => {
+                    if (!reorderEditMode) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const dragId = e.dataTransfer.getData('text/plain') || (draggedPanelItem && draggedPanelItem.dataset.panelId);
+                    const position = dropTarget && dropTarget.id === item.dataset.panelId
+                        ? dropTarget.position
+                        : getDropPosition(item, e.clientY);
+                    movePanelItem(dragId, item.dataset.panelId, position);
+                    clearDragOverStates();
+                });
+            });
+
+            panel.addEventListener('dragover', e => {
+                if (!reorderEditMode || !draggedPanelItem) return;
+                e.preventDefault();
+                const items = [...panel.querySelectorAll('.panel-reorder-item')].filter(el => el !== draggedPanelItem);
+                if (!items.length) return;
+                const last = items[items.length - 1];
+                const rect = last.getBoundingClientRect();
+                if (e.clientY > rect.bottom - 8) {
+                    setDropIndicator(last, 'after');
+                }
+            });
+
+            document.getElementById('btn_reorder_toggle').onclick = () => setReorderEditMode(!reorderEditMode);
+            document.getElementById('btn_reorder_reset').onclick = () => {
+                applyPanelOrder([...DEFAULT_PANEL_ORDER]);
+                savePanelOrder([...DEFAULT_PANEL_ORDER]);
+                clearDragOverStates();
+            };
+        }
+
+        function setFillType(t, opts = {}) {
+            const silent = opts.silent === true;
+            if (!silent) markUserInteraction();
+            fillType = t;
+            document.querySelectorAll('.fill-type-btn').forEach(b => b.classList.toggle('active', b.dataset.val === t));
+            document.getElementById('fill_grad_ui').style.display = t === 'gradient' ? 'block' : 'none';
+            syncColorUi();
+            updateGradPreviews();
+            if (!silent) update();
+        }
+
+        function setBgType(t, opts = {}) {
+            const silent = opts.silent === true;
+            if (!silent) markUserInteraction();
+            bgType = t;
+            document.querySelectorAll('.bg-type-btn').forEach(b => b.classList.toggle('active', b.dataset.val === t));
+            document.getElementById('bg_grad_ui').style.display = t === 'gradient' ? 'block' : 'none';
+            syncColorUi();
+            updateGradPreviews();
+            if (!silent) update();
+        }
+
+        function setDir(kind, btn) {
+            markUserInteraction();
+            const dir = btn.dataset.dir;
+            if (kind === 'fill') {
+                fillDir = dir;
+                document.querySelectorAll('#fill_dir_btns .dir-thumb').forEach(b => b.classList.toggle('active', b === btn));
+            } else {
+                bgDir = dir;
+                document.querySelectorAll('#bg_dir_btns .dir-thumb').forEach(b => b.classList.toggle('active', b === btn));
+            }
+            updateGradPreviews();
+            update();
+        }
+
+        function updateGradPreviews() {
+            document.querySelectorAll('.dir-thumb-preview').forEach(el => {
+                const dir = el.dataset.dir;
+                const kind = el.dataset.kind;
+                const colors = kind === 'fill' ? fillColors : bgColors;
+                el.style.background = gradCss(dir, colors);
+            });
+        }
+
+        function colorsToParam(colors) {
+            return colors.map(c => c.replace('#', '')).join(',');
+        }
+
+        function parseColorsParam(str, fallback) {
+            if (!str) return [...fallback];
+            const parts = str.split(',').map(s => normHexInput(s.trim())).filter(Boolean);
+            return parts.length >= 2 ? parts.slice(0, GRAD_MAX_STOPS) : [...fallback];
+        }
+
+        function renderPaletteRow(el, pal, onClick) {
+            if (!pal.length) {
+                el.innerHTML = '';
+                return;
+            }
+            el.innerHTML = '';
+            pal.forEach(hex => {
+                const sw = document.createElement('div');
+                sw.className = 'palette-swatch';
+                sw.style.background = hex;
+                sw.title = hex;
+                sw.onclick = () => onClick(hex);
+                el.appendChild(sw);
+            });
+        }
+
+        function parseSeedInput(raw) {
+            const trimmed = String(raw).trim();
+            if (!/^-?\d+$/.test(trimmed)) return null;
+            return Number(trimmed);
+        }
+
+        function clampSeed(n) {
+            if (n < 0) return 0;
+            if (n > SEED_MAX) return SEED_MAX;
+            return n;
+        }
+
+        function getClampedSeed() {
+            const parsed = parseSeedInput(document.getElementById('seed_val').value);
+            if (parsed === null) return document.getElementById('seed_val').value;
+            return String(clampSeed(parsed));
+        }
+
+        let seedClampMsgTimer;
+
+        function resetSeedHint() {
+            const hint = document.getElementById('seed_hint');
+            hint.textContent = `Seed 0–${SEED_MAX.toLocaleString('en-US')} · เลขเดิม = ลายเดิม`;
+            hint.style.color = '';
+        }
+
+        function showSeedClampMessage(kind) {
+            const hint = document.getElementById('seed_hint');
+            hint.textContent = kind === 'max' ? 'ปรับเป็นเลขสูงสุดแล้ว' : 'ปรับเป็น 0 แล้ว';
+            hint.style.color = '';
+            clearTimeout(seedClampMsgTimer);
+            seedClampMsgTimer = setTimeout(resetSeedHint, 2500);
+        }
+
+        function clampSeedInput(showMessage) {
+            const input = document.getElementById('seed_val');
+            const parsed = parseSeedInput(input.value);
+            if (parsed === null) return false;
+            const clamped = clampSeed(parsed);
+            if (clamped === parsed) return false;
+            input.value = String(clamped);
+            if (showMessage) showSeedClampMessage(clamped === SEED_MAX ? 'max' : 'min');
+            return true;
+        }
+
+        function commitSeed() {
+            markUserInteraction();
+            resetDraftIdentity();
+            clampSeedInput(true);
+            suggestDefaultName();
+            update();
+        }
+
+        function getParams() {
+            const p = {
+                mode: document.getElementById('mode').value,
+                fill_type: fillType,
+                dir: fillDir,
+                seed: getClampedSeed(),
+                c1: fillColors[0].replace('#', ''),
+                c2: fillColors[fillColors.length - 1].replace('#', ''),
+                bg_type: bgType,
+                bg_c1: bgColors[0].replace('#', ''),
+                bg_c2: bgColors[bgColors.length - 1].replace('#', ''),
+                bg_dir: bgDir,
+                opacity: document.getElementById('opacity').value,
+                line_opacity: document.getElementById('line_opacity').value,
+                bg_opacity: document.getElementById('bg_opacity').value,
+            };
+            if (fillType === 'gradient') {
+                p.fill_colors = colorsToParam(fillColors);
+            }
+            if (bgType === 'gradient') {
+                p.bg_colors = colorsToParam(bgColors);
+            }
+            return p;
+        }
+
+        function plotUrl(p) {
+            return `/plot.png?${new URLSearchParams(p).toString()}`;
+        }
+
+        function exportUrl(p, fmt) {
+            return `/export.${fmt}?${new URLSearchParams(p).toString()}`;
+        }
+
+        async function saveToHistory(p, { silent = false } = {}) {
+            const title = getDesignName();
+            if (currentUser) {
+                const body = { title, ...p };
+                if (currentHistoryId) {
+                    const { res, data } = await apiFetch(`/api/designs/${currentHistoryId}`, {
+                        method: 'PUT',
+                        body: JSON.stringify(body),
+                    });
+                    if (!res.ok) {
+                        if (!silent) alert(data.error || 'บันทึกไม่สำเร็จ');
+                        return false;
+                    }
+                } else {
+                    const { res, data } = await apiFetch('/api/designs', {
+                        method: 'POST',
+                        body: JSON.stringify(body),
+                    });
+                    if (!res.ok) {
+                        if (!silent) alert(data.error || 'บันทึกไม่สำเร็จ');
+                        return false;
+                    }
+                    currentHistoryId = data.id;
+                }
+                showSaveFeedback();
+                return true;
+            }
+            const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+            const now = new Date().toISOString();
+            let next;
+            if (currentHistoryId) {
+                const idx = history.findIndex(h => h.id === currentHistoryId);
+                if (idx >= 0) {
+                    next = [...history];
+                    next[idx] = { ...next[idx], ...p, title, createdAt: now };
+                } else {
+                    next = [{ id: currentHistoryId, ...p, title, createdAt: now }, ...history];
+                }
+            } else {
+                const filtered = history.filter(h => String(h.seed) !== String(p.seed) || h.mode !== p.mode);
+                currentHistoryId = Date.now();
+                next = [{ id: currentHistoryId, ...p, title, createdAt: now }, ...filtered];
+            }
+            localStorage.setItem(HISTORY_KEY, JSON.stringify(next.slice(0, 24)));
+            showSaveFeedback();
+            return true;
+        }
+
+        function showSaveFeedback() {
+            const el = document.getElementById('save_feedback');
+            el.textContent = 'บันทึกแล้ว';
+            el.classList.add('visible');
+            clearTimeout(showSaveFeedback._timer);
+            showSaveFeedback._timer = setTimeout(() => {
+                el.classList.remove('visible');
+                el.textContent = '';
+            }, 2000);
+        }
+
+        function resetDraftIdentity() {
+            currentHistoryId = null;
+        }
+
+        function markUserInteraction() {
+            userHasInteracted = true;
+        }
+
+        function scheduleAutoSave() {
+            if (!userHasInteracted) return;
+            clearTimeout(autoSaveTimer);
+            autoSaveTimer = setTimeout(() => {
+                saveToHistory(getParams(), { silent: true });
+            }, AUTO_SAVE_DEBOUNCE_MS);
+        }
+
+        async function manualSave() {
+            markUserInteraction();
+            clearTimeout(autoSaveTimer);
+            await saveToHistory(getParams(), { silent: false });
+        }
+
+        function addToPalette(hex) {
+            let pal = JSON.parse(localStorage.getItem(PALETTE_KEY) || '[]');
+            pal = [hex, ...pal.filter(c => c !== hex)].slice(0, 16);
+            localStorage.setItem(PALETTE_KEY, JSON.stringify(pal));
+            renderPalette();
+        }
+
+        function renderPalette() {
+            const pal = JSON.parse(localStorage.getItem(PALETTE_KEY) || '[]');
+            const applyColor = hex => {
+                onPickerChange({ value: hex });
+            };
+            ['palette_fill', 'palette_fill_grad', 'palette_bg', 'palette_bg_grad'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) renderPaletteRow(el, pal, applyColor);
+            });
+        }
+
+        function applyParams(p, opts = {}) {
+            const silent = opts.silent === true;
+            if (p.mode) document.getElementById('mode').value = p.mode;
+            if (p.seed !== undefined && p.seed !== null && String(p.seed).trim() !== '') {
+                const parsed = parseSeedInput(p.seed);
+                document.getElementById('seed_val').value =
+                    parsed !== null ? String(clampSeed(parsed)) : p.seed;
+            }
+            if (p.fill_colors) {
+                fillColors = parseColorsParam(p.fill_colors, fillColors);
+            } else {
+                if (p.c1) fillColors[0] = normHexInput(p.c1);
+                if (p.c2) {
+                    if (fillColors.length < 2) fillColors.push(normHexInput(p.c2));
+                    else fillColors[fillColors.length - 1] = normHexInput(p.c2);
+                }
+            }
+            if (p.bg_colors) {
+                bgColors = parseColorsParam(p.bg_colors, bgColors);
+            } else {
+                if (p.bg_c1 || p.bg) bgColors[0] = normHexInput(p.bg_c1 || p.bg);
+                if (p.bg_c2) {
+                    if (bgColors.length < 2) bgColors.push(normHexInput(p.bg_c2));
+                    else bgColors[bgColors.length - 1] = normHexInput(p.bg_c2);
+                }
+            }
+            if (p.dir) {
+                fillDir = p.dir;
+                document.querySelectorAll('#fill_dir_btns .dir-thumb').forEach(b =>
+                    b.classList.toggle('active', b.dataset.dir === p.dir));
+            }
+            if (p.bg_dir) {
+                bgDir = p.bg_dir;
+                document.querySelectorAll('#bg_dir_btns .dir-thumb').forEach(b =>
+                    b.classList.toggle('active', b.dataset.dir === p.bg_dir));
+            }
+            if (p.fill_type) setFillType(p.fill_type, { silent });
+            else syncColorUi();
+            if (p.bg_type) setBgType(p.bg_type, { silent });
+            else syncColorUi();
+            if (p.opacity !== undefined && p.opacity !== null && p.opacity !== '') {
+                document.getElementById('opacity').value = p.opacity;
+                document.getElementById('opacity_val').textContent = p.opacity + '%';
+            }
+            if (p.line_opacity !== undefined && p.line_opacity !== null && p.line_opacity !== '') {
+                document.getElementById('line_opacity').value = p.line_opacity;
+                document.getElementById('line_opacity_val').textContent = p.line_opacity + '%';
+            }
+            if (p.bg_opacity !== undefined && p.bg_opacity !== null && p.bg_opacity !== '') {
+                document.getElementById('bg_opacity').value = p.bg_opacity;
+                document.getElementById('bg_opacity_val').textContent = p.bg_opacity + '%';
+            }
+            if (p.name || p.title) {
+                document.getElementById('design_name').value = p.name || p.title;
+                nameCustomized = true;
+                updateDocumentTitle();
+            }
+            updateGradPreviews();
+        }
+
+        function loadFromQuery() {
+            const q = new URLSearchParams(location.search);
+            if (!q.has('seed') && !q.has('mode') && !q.has('name') && !q.has('title') && !q.has('id')) return;
+            if (q.has('id')) {
+                const id = parseInt(q.get('id'), 10);
+                if (!isNaN(id)) currentHistoryId = id;
+            }
+            applyParams(Object.fromEntries(q.entries()), { silent: true });
+        }
+
+        let updateTimer;
+        function update() {
+            clearTimeout(updateTimer);
+            updateTimer = setTimeout(() => {
+                const p = getParams();
+                document.getElementById('loading_overlay').classList.add('active');
+                const img = document.getElementById('pattern_img');
+                img.src = plotUrl(p) + '&_=' + Date.now();
+                img.onload = () => {
+                    document.getElementById('loading_overlay').classList.remove('active');
+                };
+                img.onerror = () => document.getElementById('loading_overlay').classList.remove('active');
+                scheduleAutoSave();
+            }, 300);
+        }
+
+        function randomSeed() {
+            return Math.floor(Math.random() * (SEED_MAX + 1));
+        }
+
+        function randomizePattern() {
+            markUserInteraction();
+            resetDraftIdentity();
+            document.getElementById('seed_val').value = randomSeed();
+            nameCustomized = false;
+            resetSeedHint();
+            suggestDefaultName();
+            update();
+        }
+
+        function randomHex() {
+            return '#' + Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0');
+        }
+
+        function getRandomColorCount(kind) {
+            const el = document.getElementById(kind + '_color_count');
+            const n = el ? parseInt(el.value, 10) : 3;
+            return Math.min(GRAD_MAX_STOPS, Math.max(2, n || 3));
+        }
+
+        function syncColorCountDropdown(kind) {
+            const el = document.getElementById(kind + '_color_count');
+            if (!el) return;
+            const n = colorsForKind(kind).length;
+            el.value = String(Math.min(GRAD_MAX_STOPS, Math.max(2, n)));
+        }
+
+        const FILL_DIRS = ['horizontal', 'vertical', 'diagonal', 'diagonal_up', 'radial'];
+        const BG_DIRS = ['horizontal', 'vertical', 'diagonal', 'radial'];
+
+        function randomizeDir(kind) {
+            const dirs = kind === 'fill' ? FILL_DIRS : BG_DIRS;
+            const dir = dirs[Math.floor(Math.random() * dirs.length)];
+            const selector = kind === 'fill' ? '#fill_dir_btns .dir-thumb' : '#bg_dir_btns .dir-thumb';
+            const btn = document.querySelector(`${selector}[data-dir="${dir}"]`);
+            if (btn) setDir(kind, btn);
+        }
+
+        function applyRandomFillColors() {
+            if (fillType === 'gradient') {
+                const count = getRandomColorCount('fill');
+                fillColors = Array.from({ length: count }, () => randomHex());
+                activeGradKind = 'fill';
+                activeGradIndex = 0;
+                syncColorCountDropdown('fill');
+            } else {
+                fillColors[0] = randomHex();
+            }
+            fillColors.forEach(c => addToPalette(c));
+        }
+
+        function applyRandomBgColors() {
+            if (bgType === 'gradient') {
+                const count = getRandomColorCount('bg');
+                bgColors = Array.from({ length: count }, () => randomHex());
+                activeGradKind = 'bg';
+                activeGradIndex = 0;
+                syncColorCountDropdown('bg');
+            } else {
+                bgColors[0] = randomHex();
+            }
+            bgColors.forEach(c => addToPalette(c));
+        }
+
+        function randomizeColors() {
+            markUserInteraction();
+            applyRandomFillColors();
+            syncColorUi();
+            updateGradPreviews();
+            update();
+        }
+
+        function randomizeBgColors() {
+            markUserInteraction();
+            applyRandomBgColors();
+            syncColorUi();
+            updateGradPreviews();
+            update();
+        }
+
+        function randomizeAll() {
+            markUserInteraction();
+            resetDraftIdentity();
+            document.getElementById('mode').value = Math.random() < 0.5 ? 'multiplication' : 'addition';
+            document.getElementById('seed_val').value = randomSeed();
+            nameCustomized = false;
+            resetSeedHint();
+            suggestDefaultName();
+            const nextFillType = Math.random() < 0.5 ? 'solid' : 'gradient';
+            const nextBgType = Math.random() < 0.5 ? 'solid' : 'gradient';
+            fillType = nextFillType;
+            bgType = nextBgType;
+            document.querySelectorAll('.fill-type-btn').forEach(b => b.classList.toggle('active', b.dataset.val === nextFillType));
+            document.querySelectorAll('.bg-type-btn').forEach(b => b.classList.toggle('active', b.dataset.val === nextBgType));
+            document.getElementById('fill_grad_ui').style.display = nextFillType === 'gradient' ? 'block' : 'none';
+            document.getElementById('bg_grad_ui').style.display = nextBgType === 'gradient' ? 'block' : 'none';
+            if (nextFillType === 'gradient') randomizeDir('fill');
+            if (nextBgType === 'gradient') randomizeDir('bg');
+            applyRandomFillColors();
+            applyRandomBgColors();
+            syncColorUi();
+            updateGradPreviews();
+            update();
+        }
+
+        function download(fmt) {
+            const p = getParams();
+            const name = sanitizeFilename(getDesignName());
+            const exportParams = { ...p, name };
+            const a = document.createElement('a');
+            a.href = exportUrl(exportParams, fmt);
+            a.download = `${name}.${fmt}`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        function toggleExportMenu() {
+            document.getElementById('export_menu').classList.toggle('open');
+        }
+
+        function closeExportMenu() {
+            document.getElementById('export_menu').classList.remove('open');
+        }
+
+        function initTheme() {
+            const theme = localStorage.getItem(THEME_KEY) || 'light';
+            document.documentElement.dataset.theme = theme;
+        }
+
+        document.getElementById('btn_export').onclick = (e) => {
+            e.stopPropagation();
+            toggleExportMenu();
+        };
+
+        document.addEventListener('click', (e) => {
+            if (!document.getElementById('export_dropdown').contains(e.target)) closeExportMenu();
+        });
+
+        function showTutorial(step) {
+            tutStep = step;
+            document.getElementById('tut_title').textContent = TUTORIAL[step].title;
+            document.getElementById('tut_text').textContent = TUTORIAL[step].text;
+            document.getElementById('tut_dots').innerHTML = TUTORIAL.map((_, i) =>
+                `<div class="modal-step-dot ${i <= step ? 'done' : ''}"></div>`).join('');
+            document.getElementById('tut_next').textContent = step === TUTORIAL.length - 1 ? 'เริ่มใช้งาน' : 'ถัดไป';
+            document.getElementById('tutorial_modal').classList.add('active');
+        }
+
+        document.getElementById('btn_tutorial').onclick = () => showTutorial(0);
+        document.getElementById('tut_skip').onclick = () => {
+            document.getElementById('tutorial_modal').classList.remove('active');
+            localStorage.setItem(TUTORIAL_KEY, '1');
+        };
+        document.getElementById('tut_next').onclick = () => {
+            if (tutStep < TUTORIAL.length - 1) showTutorial(tutStep + 1);
+            else {
+                document.getElementById('tutorial_modal').classList.remove('active');
+                localStorage.setItem(TUTORIAL_KEY, '1');
+            }
+        };
+
+        document.getElementById('btn_save').onclick = manualSave;
+
+        document.getElementById('mode').onchange = () => {
+            markUserInteraction();
+            resetDraftIdentity();
+            update();
+        };
+        document.getElementById('seed_val').addEventListener('input', () => {
+            markUserInteraction();
+            resetSeedHint();
+        });
+        document.getElementById('seed_val').addEventListener('change', commitSeed);
+        document.getElementById('seed_val').addEventListener('blur', commitSeed);
+        document.getElementById('seed_val').addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                commitSeed();
+                e.target.blur();
+            }
+        });
+        document.getElementById('design_name').addEventListener('input', () => {
+            markUserInteraction();
+            nameCustomized = true;
+            updateDocumentTitle();
+            scheduleAutoSave();
+        });
+
+        ['opacity', 'bg_opacity', 'line_opacity'].forEach(id => {
+            const el = document.getElementById(id);
+            const valEl = document.getElementById(id + '_val');
+            el.addEventListener('input', () => {
+                markUserInteraction();
+                valEl.textContent = el.value + '%';
+                update();
+            });
+        });
+
+        document.getElementById('color_picker').onchange = function() { onPickerChange(this); };
+
+        initTheme();
+        initAuth();
+        initPanelReorder();
+        syncColorUi();
+        renderPalette();
+        loadFromQuery();
+        clampSeedInput(false);
+        resetSeedHint();
+        suggestDefaultName();
+        updateGradPreviews();
+        userHasInteracted = false;
+        update();
+        if (!localStorage.getItem(TUTORIAL_KEY)) setTimeout(() => showTutorial(0), 500);
+    </script>
+</body>
+</html>

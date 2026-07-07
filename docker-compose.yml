@@ -4,3 +4,7 @@ services:
     ports:
       - "8000:8000"
     restart: unless-stopped
+    environment:
+      FLASK_SECRET_KEY: ${FLASK_SECRET_KEY:-webmod9-dev-secret-change-me}
+    volumes:
+      - ./instance:/app/instance
