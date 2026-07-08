@@ -301,7 +301,12 @@
             width: auto; min-width: 72px; padding: 6px 10px; font-size: 0.85rem;
         }
 
-        .pattern-actions { margin-bottom: 0; }
+        .pattern-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 0;
+        }
 
         /* Panel reorder */
         .reorder-hint {
@@ -606,6 +611,20 @@
     <div class="layout">
         <aside class="panel" id="design_panel">
             <p class="reorder-hint" id="reorder_hint">ลากจากแถบ ≡ · เส้นสีแดงแสดงตำแหน่งที่จะวางระหว่างการ์ด</p>
+
+            <div class="panel-reorder-item pattern-actions-block" id="panel_actions" data-panel-id="panel_actions">
+                <div class="actions-drag-bar">
+                    <span class="section-head-left">
+                        <span class="drag-handle" title="ลากเพื่อจัดเรียง" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5h2v2H9V5zm0 6h2v2H9v-2zm0 6h2v2H9v-2zm4-12h2v2h-2V5zm0 6h2v2h-2v-2zm0 6h2v2h-2v-2z"/></svg></span>
+                        การสุ่ม
+                    </span>
+                </div>
+                <div class="pattern-actions">
+                    <button class="btn btn-secondary" style="width:100%" type="button" onclick="randomizeAll()">สุ่มทั้งหมด</button>
+                    <button class="btn btn-secondary" style="width:100%" type="button" onclick="randomizePattern()">สุ่มลาย</button>
+                </div>
+            </div>
+
             <div class="section panel-reorder-item" id="sec_pattern" data-panel-id="sec_pattern">
                 <div class="section-head" onclick="toggleSection('sec_pattern', event)">
                     <span class="section-head-left">
@@ -695,18 +714,6 @@
                         </select>
                     </div>
                     <button class="btn btn-secondary" style="width:100%" type="button" onclick="randomizeColors()">สุ่มสีลาย</button>
-                </div>
-            </div>
-
-            <div class="panel-reorder-item pattern-actions-block" id="panel_actions" data-panel-id="panel_actions">
-                <div class="actions-drag-bar">
-                    <span class="section-head-left">
-                        <span class="drag-handle" title="ลากเพื่อจัดเรียง" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5h2v2H9V5zm0 6h2v2H9v-2zm0 6h2v2H9v-2zm4-12h2v2h-2V5zm0 6h2v2h-2v-2zm0 6h2v2h-2v-2z"/></svg></span>
-                        สุ่มทั้งหมด
-                    </span>
-                </div>
-                <div class="pattern-actions">
-                    <button class="btn btn-secondary" style="width:100%" type="button" onclick="randomizeAll()">สุ่มทั้งหมด</button>
                 </div>
             </div>
 
@@ -860,7 +867,7 @@
         const TUTORIAL_KEY = 'webmod9_tutorial_done';
         const PANEL_ORDER_KEY = 'webmod9_panel_order';
         const LAST_USERNAME_KEY = 'webmod9_last_username';
-        const DEFAULT_PANEL_ORDER = ['sec_pattern', 'sec_fill', 'panel_actions', 'sec_bg', 'sec_grid'];
+        const DEFAULT_PANEL_ORDER = ['panel_actions', 'sec_pattern', 'sec_fill', 'sec_bg', 'sec_grid'];
         const AUTO_SAVE_DEBOUNCE_MS = 1500;
 
         let currentUser = null;
@@ -1080,8 +1087,9 @@
 
         const TUTORIAL = [
             { title: 'ยินดีต้อนรับ', text: 'เครื่องมือนี้สร้างลาย geometric จากคณิตศาสตร์ mod 9 ด้านซ้ายคือตัวปรับแต่ง ด้านขวาคือตัวอย่างลายแบบเรียลไทม์' },
-            { title: 'โหมดลาย', text: 'เลือกวิธีคำนวณ (คูณ/บวก) แล้วกด "สุ่มทั้งหมด" เพื่อลายและสีใหม่ หรือใส่ Seed เพื่อกลับมาลายเดิม' },
-            { title: 'สีลาย & พื้นหลัง', text: 'แต่ละการ์ดมีถาดสีของตัวเอง คลิกวงกลมสีแล้วกด + เพื่อเลือกสี สีที่เลือกจะซิงก์กันทั้งสองการ์ด' },
+            { title: 'การสุ่ม', text: 'แผง "การสุ่ม" อยู่ด้านบน: "สุ่มทั้งหมด" เปลี่ยนลายและสีทั้งหมด · "สุ่มลาย" เปลี่ยนเฉพาะ Seed (รูปแบบลาย) โดยไม่แตะสี' },
+            { title: 'โหมดลาย', text: 'เลือกวิธีคำนวณ (คูณ/บวก) และใส่ Seed เพื่อกลับมาลายเดิม หรือกด "สุ่มลาย" เพื่อ Seed ใหม่' },
+            { title: 'สีลาย & พื้นหลัง', text: 'แต่ละการ์ดมีถาดสีของตัวเอง คลิกวงกลมสีแล้วกด + เพื่อเลือกสี ใช้ "สุ่มสีลาย" และ "สุ่มสีพื้นหลัง" เพื่อสุ่มเฉพาะสี' },
             { title: 'เส้นตาราง', text: 'ปรับความเข้มเส้นตารางแยกจากสีพื้นหลัง ความเข้มสีพื้นหลังอยู่ในการ์ดพื้นหลัง' },
             { title: 'ส่งออก & ประวัติ', text: 'ดาวน์โหลด PNG/JPEG/SVG/PDF จากปุ่ม "ส่งออก" มุมขวาบน ลายจะบันทึกอัตโนมัติ หรือกด "บันทึกประวัติ" ข้างๆ ได้' },
         ];
