@@ -1,315 +1,243 @@
 <!doctype html>
-<html lang="th" data-theme="light">
+{# ชุดสีของหน้าแรก: field = พื้นฝั่งข้อความ, ink = ตัวอักษรบน field, fills = สีสามเหลี่ยม, bg = พื้นลาย #}
+{% set palettes = [
+    {'name': 'น้ำเงินบนเหลือง', 'field': '1b3a9c', 'ink': 'ffffff', 'fills': ['1b3a9c', '2f6bd8'], 'bg': 'f2c230', 'seed': 482915},
+    {'name': 'แดงอิฐบนชมพู', 'field': 'b93218', 'ink': 'ffffff', 'fills': ['b93218', '8f1d3a'], 'bg': 'f7c3cd', 'seed': 70316},
+    {'name': 'เขียวน้ำทะเลบนส้มอ่อน', 'field': '0c5c57', 'ink': 'ffffff', 'fills': ['0c5c57', '17766a'], 'bg': 'f6ab8c', 'seed': 915204},
+    {'name': 'ม่วงบนฟ้า', 'field': '5a1e5c', 'ink': 'ffffff', 'fills': ['5a1e5c', 'a02b6b'], 'bg': '9fd3e8', 'seed': 238877},
+    {'name': 'แดงบนขาว', 'field': 'f0b81c', 'ink': '1c1a12', 'fills': ['c23b22', '8a1c3b'], 'bg': 'ffffff', 'seed': 661042},
+] %}
+{% set pal = palettes | random %}
+<html lang="th" data-theme="light" style="--field:#{{ pal.field }};--field-ink:#{{ pal.ink }};--fill:#{{ pal.fills[0] }};--tile:#{{ pal.bg }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mod 9 Pattern — สร้างลายสวยด้วย modulo 9</title>
-    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script>document.documentElement.dataset.theme = localStorage.getItem('webmod9_theme') || 'light';</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
     <style>
         :root {
             --accent: #2563eb;
-            --accent-dark: #1e3a5f;
-            --accent-light: #dbeafe;
-            --accent-gradient: linear-gradient(135deg, #2563eb 0%, #1e3a5f 100%);
             --bg: #ffffff;
-            --surface: #f8f9fa;
-            --text: #333333;
-            --muted: #888888;
-            --border: #eeeeee;
-            --nav-hover: #f5f5f5;
+            --surface: #f3f3f1;
+            --text: #17181c;
+            --muted: #62646c;
+            --border: #d9d9d6;
+            --error: #b42318;
+            --gutter: max(20px, calc((100vw - 1240px) / 2));
         }
         [data-theme="dark"] {
+            color-scheme: dark;
             --accent: #60a5fa;
-            --accent-dark: #3b82f6;
-            --accent-light: #172554;
-            --accent-gradient: linear-gradient(135deg, #3b82f6 0%, #1e3a5f 100%);
             --bg: #121212;
-            --surface: #1e1e1e;
+            --surface: #1c1c1c;
             --text: #f0f0f0;
-            --muted: #9ca3af;
-            --border: #374151;
-            --nav-hover: #2a2a2a;
+            --muted: #a3a5ad;
+            --border: #3a3a3a;
+            --error: #ff9c91;
         }
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        html { overflow-x: hidden; }
-        body { font-family: 'Kanit', sans-serif; color: var(--text); background: var(--bg); overflow-x: hidden; }
+        * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
+        body {
+            font: 400 1rem/1.6 'Kanit', 'Leelawadee UI', sans-serif;
+            color: var(--text); background: var(--bg); overflow-x: clip;
+        }
+        button, input, select { font: inherit; color: inherit; }
+        button { cursor: pointer; }
+        a { color: inherit; }
+        :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+        h1, h2 { font-weight: 600; line-height: 1.25; text-wrap: balance; }
+        p, figcaption { text-wrap: pretty; }
+        h2 { font-size: clamp(1.5rem, 2.6vw, 2rem); }
 
         .navbar {
-            display: flex; align-items: center; justify-content: space-between;
-            padding: 16px 32px; border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            height: 64px; padding-inline: var(--gutter);
+        }
+        .logo { font-size: 1.5rem; font-weight: 600; text-decoration: none; }
+        .nav-actions { display: flex; align-items: center; gap: 4px; }
+        .nav-btn {
+            min-height: 44px; padding: 0 14px; border: 0; border-radius: 4px;
+            background: none; white-space: nowrap;
+        }
+        .nav-btn:hover { background: var(--surface); }
+        .nav-btn.strong { font-weight: 500; box-shadow: inset 0 0 0 1px var(--text); }
+        .nav-user { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .nav-user a { display: inline-block; padding: 10px; font-weight: 500; }
+
+        /* Hero: ฝั่งซ้ายใช้สีจากลายฝั่งขวา */
+        .hero {
+            display: grid; grid-template-columns: 1fr 1fr;
+            height: clamp(500px, calc(100svh - 150px), 760px);
+            background: var(--field); color: var(--field-ink);
+            transition: background-color .35s;
+        }
+        .hero-copy {
+            display: flex; flex-direction: column; justify-content: center;
+            padding: 40px clamp(28px, 5vw, 80px) 40px var(--gutter);
+        }
+        .hero h1 { font-size: clamp(2.25rem, 4.6vw, 4rem); line-height: 1.2; }
+        .hero-copy > p { max-width: 27em; margin-top: 20px; font-size: 1.125rem; font-weight: 300; }
+        .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center;
+            min-height: 52px; padding: 0 24px; border: 0; border-radius: 4px;
+            font-size: 1.0625rem; font-weight: 500; text-decoration: none; background: none;
+        }
+        .hero .btn { box-shadow: inset 0 0 0 2px currentColor; }
+        .hero .btn.solid { background: var(--field-ink); color: var(--field); box-shadow: none; }
+        .hero .btn:hover { text-decoration: underline; text-underline-offset: 5px; }
+        .hero .btn[aria-disabled="true"] { opacity: .6; cursor: progress; }
+        .hero :focus-visible { outline-color: var(--field-ink); }
+        .hero-meta { margin-top: 28px; font-size: .9375rem; font-variant-numeric: tabular-nums; }
+        .hero-meta a { display: inline-block; padding: 8px 0; text-underline-offset: 4px; }
+        .hero-art { display: block; overflow: hidden; background: var(--tile); }
+        .hero-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+        .hero-art:focus-visible { outline-offset: -6px; }
+
+        .section { padding: clamp(48px, 7vw, 88px) var(--gutter); }
+
+        .history-header {
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+            gap: 12px 24px; margin-bottom: 28px;
+        }
+        .history-sort { display: flex; align-items: center; gap: 10px; }
+        .history-sort[hidden] { display: none; }
+        .history-sort label { color: var(--muted); font-size: .9375rem; }
+        .history-sort-select {
+            min-height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: 4px;
             background: var(--bg);
         }
-        .logo { font-size: 1.4rem; font-weight: 700; color: var(--accent); text-decoration: none; }
-        .nav-actions { display: flex; gap: 12px; align-items: center; }
-        .nav-link { color: var(--muted); text-decoration: none; padding: 8px 16px; border-radius: 8px; }
-        .nav-link:hover { background: var(--nav-hover); }
-        .nav-btn {
-            background: var(--accent-gradient); color: white; border: none; padding: 10px 20px;
-            border-radius: 8px; font-family: inherit; font-weight: 600; cursor: pointer;
-            text-decoration: none; font-size: 0.95rem;
+        .history-empty { max-width: 46em; margin: -12px 0 28px; color: var(--muted); }
+        .history-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 32px 20px;
         }
-        .nav-btn:hover { background: var(--accent-dark); }
-        .nav-btn.outline { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
-        .nav-user { font-size: 0.9rem; color: var(--muted); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .nav-user a { color: var(--accent); text-decoration: none; font-weight: 600; }
-        .nav-user a:hover { text-decoration: underline; }
-        .nav-btn.text { background: transparent; color: var(--muted); border: none; padding: 8px 12px; font-weight: 500; }
-        .nav-btn.text:hover { color: var(--accent); background: var(--nav-hover); }
+        .history-grid.starters { grid-template-columns: repeat(4, 1fr); }
+        .history-card { text-decoration: none; }
+        .history-card img { display: block; width: 100%; aspect-ratio: 1; background: var(--surface); }
+        .history-card-title {
+            margin-top: 10px; font-weight: 500;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .history-card:hover .history-card-title { text-decoration: underline; text-underline-offset: 4px; }
+        .history-card-meta { color: var(--muted); font-size: .875rem; }
+
+        /* ที่มาของลาย */
+        .how { background: var(--surface); }
+        .how-head { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 48px; align-items: start; }
+        .how-head p { max-width: 36em; }
+        .mode-switch { display: inline-flex; margin-top: 18px; border: 1px solid var(--text); border-radius: 4px; overflow: hidden; }
+        .mode-switch button { min-height: 44px; padding: 0 22px; border: 0; background: none; }
+        .mode-switch button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+        .mode-switch button:focus-visible { outline-offset: -5px; }
+        .how-steps {
+            display: grid; grid-template-columns: 5fr 3fr 5fr; gap: clamp(24px, 4vw, 56px);
+            align-items: center; margin-top: 40px;
+        }
+        .how-steps svg { display: block; width: 100%; height: auto; }
+        .how-steps figcaption { margin-top: 12px; color: var(--muted); font-size: .9375rem; }
+        #mod_table { cursor: pointer; touch-action: manipulation; user-select: none; }
+        #mod_table text { font-size: .4px; text-anchor: middle; dominant-baseline: central; fill: var(--text); }
+        #mod_table .axis { fill: var(--muted); font-size: .34px; }
+        #mod_table .same rect { fill: var(--tile); }
+        #mod_table .same text { fill: #17181c; }
+        #mod_table .on rect { fill: var(--fill); }
+        #mod_table .on text { fill: #fff; }
+        #mod_table rect { fill: var(--bg); stroke: var(--border); stroke-width: .02; }
+        .equation { margin-bottom: 14px; font-variant-numeric: tabular-nums; }
+        .equation b { display: block; font-size: clamp(1.5rem, 2.6vw, 2.125rem); font-weight: 600; line-height: 1.3; }
+        .art-bg { fill: var(--tile); }
+        .art-fill { fill: var(--fill); }
+        .art-line { fill: none; stroke: #17181c; stroke-opacity: .22; }
+        .art-mark { fill: none; stroke: #17181c; stroke-width: .22; }
+        .how-link { display: inline-block; margin-top: 28px; padding: 10px 0; font-weight: 500; text-underline-offset: 5px; }
 
         .modal-overlay {
-            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5);
-            z-index: 200; justify-content: center; align-items: center; padding: 20px;
+            display: none; position: fixed; inset: 0; z-index: 200; padding: 20px;
+            background: rgba(0,0,0,.55); justify-content: center; align-items: center;
         }
         .modal-overlay.active { display: flex; }
         .modal {
-            background: var(--bg); border-radius: 16px; max-width: 400px; width: 100%;
-            padding: 28px; box-shadow: 0 20px 60px rgba(0,0,0,0.2);
-            border: 1px solid var(--border);
+            width: 100%; max-width: 400px; max-height: 92vh; overflow-y: auto;
+            padding: 28px; border-radius: 6px; background: var(--bg);
         }
-        .modal h2 { color: var(--accent); margin-bottom: 8px; font-size: 1.3rem; }
-        .modal p { color: var(--muted); font-size: 0.9rem; margin-bottom: 20px; line-height: 1.5; }
-        .form-field { margin-bottom: 14px; }
-        .form-field label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+        .modal h2 { font-size: 1.5rem; margin-bottom: 4px; }
+        .modal p { color: var(--muted); margin-bottom: 20px; }
+        .form-field { margin-bottom: 16px; }
+        .form-field label { display: block; margin-bottom: 4px; font-weight: 500; }
         .form-field input {
-            width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
-            font-family: inherit; font-size: 0.95rem; background: var(--bg); color: var(--text);
+            width: 100%; min-height: 46px; padding: 0 12px; background: var(--bg);
+            border: 1px solid var(--muted); border-radius: 4px;
         }
-        .form-field input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-light); }
-        .form-error { color: var(--accent); font-size: 0.85rem; margin-bottom: 12px; min-height: 1.2em; }
-        .auth-last-login-wrap { margin-bottom: 16px; }
+        .form-field input:focus-visible { outline-offset: 0; }
+        .form-error { min-height: 1.6em; margin-bottom: 8px; color: var(--error); font-size: .9375rem; }
         .auth-last-login {
-            display: flex; width: 100%; align-items: center; justify-content: center;
-            padding: 10px 14px; border-radius: 999px; min-height: 44px;
-            border: 1px solid var(--accent); background: var(--accent-light);
-            color: var(--accent-dark); font-family: inherit; font-size: 0.88rem;
-            font-weight: 600; cursor: pointer; text-align: center; line-height: 1.35;
-            transition: background 0.15s, color 0.15s;
+            width: 100%; min-height: 46px; margin-bottom: 16px; padding: 8px 12px;
+            border: 0; border-radius: 4px; background: var(--surface);
         }
-        .auth-last-login:hover { background: var(--accent); color: white; }
-        .auth-last-login strong { font-weight: 700; }
-        .auth-last-login-hint {
-            font-size: 0.82rem; color: var(--muted); margin: 0 0 14px;
-            line-height: 1.45; text-align: center;
-        }
-        .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 8px; }
-        .modal-btn {
-            padding: 10px 20px; border-radius: 8px; font-family: inherit; font-weight: 600;
-            font-size: 0.95rem; cursor: pointer; border: none;
-        }
-        .modal-btn.primary { background: var(--accent-gradient); color: white; }
-        .modal-btn.primary:hover { background: var(--accent-dark); }
-        .modal-btn.secondary { background: var(--surface); color: var(--text); }
-        .modal-btn.secondary:hover { background: var(--nav-hover); }
-
-        .hero {
-            background: linear-gradient(135deg, #1a365d 0%, #2563eb 55%, #3730a3 100%);
-            color: white; padding: 60px 32px 100px; position: relative; overflow: hidden;
-        }
-        .hero-inner {
-            max-width: 1100px; margin: 0 auto;
-            display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center;
-        }
-        .hero h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 700; line-height: 1.2; margin-bottom: 16px; }
-        .hero p { font-size: 1.1rem; opacity: 0.92; line-height: 1.6; margin-bottom: 28px; max-width: 420px; }
-        .hero-cta {
-            display: inline-block; background: white; color: #1e3a5f;
-            padding: 14px 28px; border-radius: 10px; font-weight: 700;
-            text-decoration: none; font-size: 1.05rem; transition: transform 0.2s, box-shadow 0.2s;
-        }
-        .hero-cta:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
-        .hero-preview {
-            background: white; border-radius: 16px; padding: 12px;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.25);
-        }
-        .hero-preview-frame {
-            position: relative; border-radius: 10px; overflow: hidden;
-            cursor: pointer;
-        }
-        .hero-preview-frame img { width: 100%; display: block; }
-        .hero-preview-overlay {
-            position: absolute; inset: 0; z-index: 2;
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            gap: 14px; padding: 20px; text-align: center; color: white;
-            background: rgba(15, 23, 42, 0.72);
-            opacity: 0; transition: opacity 0.28s ease;
-            pointer-events: none;
-        }
-        .hero-preview-frame:hover .hero-preview-overlay,
-        .hero-preview-frame:focus-within .hero-preview-overlay,
-        .hero-preview-frame.is-active .hero-preview-overlay {
-            opacity: 1; pointer-events: auto;
-        }
-        .hero-preview-seed {
-            font-size: 1.35rem; font-weight: 700; letter-spacing: 0.02em;
-            font-variant-numeric: tabular-nums;
-        }
-        .hero-preview-mode {
-            font-size: 0.9rem; opacity: 0.88;
-        }
-        .hero-preview-cta {
-            display: inline-block; margin-top: 4px;
-            background: white; color: #1e3a5f;
-            padding: 10px 20px; border-radius: 8px;
-            font-weight: 700; font-size: 0.95rem; text-decoration: none;
-            transition: transform 0.2s, box-shadow 0.2s;
-        }
-        .hero-preview-cta:hover {
-            transform: translateY(-1px);
-            box-shadow: 0 6px 20px rgba(0,0,0,0.25);
-        }
-        @media (hover: none) {
-            .hero-preview-overlay {
-                opacity: 1; pointer-events: auto;
-                background: linear-gradient(to top, rgba(15, 23, 42, 0.88) 0%, rgba(15, 23, 42, 0.35) 55%, transparent 100%);
-                justify-content: flex-end; gap: 8px; padding-bottom: 16px;
-            }
-            .hero-preview-seed { font-size: 1.1rem; }
-            .hero-preview-mode { font-size: 0.82rem; }
-            .hero-preview-cta { padding: 8px 16px; font-size: 0.88rem; }
-        }
-        .wave {
-            position: absolute; bottom: -1px; left: 0; width: 100%; line-height: 0;
-        }
-        .wave svg { width: 100%; height: 60px; }
-
-        .history-section { max-width: 1100px; margin: 0 auto; padding: 48px 32px 64px; }
-        .history-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
-        .history-header h2 { font-size: 1.5rem; font-weight: 600; flex-shrink: 0; }
-        .history-sort { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-        .history-sort-label { font-size: 0.85rem; color: var(--muted); font-weight: 500; white-space: nowrap; }
-        .history-sort-select {
-            font-family: inherit; font-size: 0.9rem; font-weight: 500;
-            padding: 8px 32px 8px 12px; border-radius: 8px;
-            border: 1px solid var(--border); background: var(--bg); color: var(--text);
-            cursor: pointer; appearance: none;
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23888888' d='M3 4.5L6 7.5L9 4.5'/%3E%3C/svg%3E");
-            background-repeat: no-repeat; background-position: right 10px center;
-            transition: border-color 0.2s, box-shadow 0.2s;
-        }
-        .history-sort-select:hover { border-color: var(--accent); }
-        .history-sort-select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-light); }
-        .history-empty { color: var(--muted); text-align: center; padding: 48px 20px; background: var(--surface); border-radius: 12px; }
-        .history-grid {
-            display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 20px;
-        }
-        .history-card {
-            background: var(--surface); border-radius: 12px; overflow: hidden;
-            text-decoration: none; color: inherit; transition: transform 0.2s, box-shadow 0.2s;
-            border: 1px solid var(--border);
-        }
-        .history-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
-        .history-card img { width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--bg); }
-        .history-card-body { padding: 12px; }
-        .history-card-title { font-weight: 600; font-size: 0.9rem; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .history-card-meta { font-size: 0.78rem; color: var(--muted); }
-        [data-theme="dark"] .wave svg path { fill: var(--bg); }
+        .auth-last-login strong { font-weight: 600; }
+        .modal .auth-last-login-hint { font-size: .875rem; }
+        .modal-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+        .modal-btn { min-height: 46px; padding: 0 20px; border: 0; border-radius: 4px; background: none; font-weight: 500; }
+        .modal-btn.primary { background: var(--text); color: var(--bg); }
+        .modal-btn:hover { text-decoration: underline; text-underline-offset: 4px; }
+        .modal-btn:disabled { opacity: .6; cursor: progress; }
 
         @media (max-width: 768px) {
-            .navbar {
-                padding: 12px 16px; flex-wrap: wrap; gap: 10px;
-            }
-            .logo { font-size: 1.25rem; }
-            .nav-actions {
-                display: flex; flex-wrap: nowrap; gap: 8px; align-items: center;
-                overflow-x: auto; -webkit-overflow-scrolling: touch;
-                scrollbar-width: none; max-width: 100%; margin-left: auto;
-            }
-            .nav-actions::-webkit-scrollbar { display: none; }
-            .nav-actions > * { flex-shrink: 0; }
-            .nav-btn, .nav-btn.text, .nav-btn.outline {
-                min-height: 44px; padding: 10px 16px; font-size: 0.9rem;
-            }
-            .nav-user { max-width: 120px; font-size: 0.85rem; }
-
-            .hero { padding: 40px 16px 80px; }
-            .hero-inner {
-                grid-template-columns: 1fr; text-align: center; gap: 32px;
-            }
-            .hero h1 { font-size: clamp(1.75rem, 7vw, 2.5rem); }
-            .hero p { margin-left: auto; margin-right: auto; font-size: 1rem; }
-            .hero-cta {
-                min-height: 48px; padding: 14px 24px;
-                display: inline-flex; align-items: center; justify-content: center;
-            }
-            .hero-preview { max-width: 100%; margin: 0 auto; }
-
-            .history-section { padding: 32px 16px 48px; }
-            .history-header { flex-wrap: wrap; gap: 8px; }
-            .history-header h2 { font-size: 1.3rem; }
-            .history-sort { margin-left: 0; width: 100%; justify-content: flex-end; }
-            .history-sort-select { min-height: 44px; flex: 1; max-width: 200px; }
-            .history-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
-            }
-            .history-card-body { padding: 10px; }
-            .history-card-title { font-size: 0.85rem; }
-            .history-card-meta { font-size: 0.72rem; }
-
-            .modal-overlay { align-items: flex-end; padding: 0; }
-            .modal {
-                max-width: 100%; width: 100%; max-height: 92vh;
-                overflow-y: auto; border-radius: 16px 16px 0 0;
-                padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
-            }
-            .modal-actions { flex-wrap: wrap; }
-            .modal-btn { min-height: 44px; flex: 1; min-width: 120px; }
-            .form-field input { min-height: 44px; font-size: 16px; }
+            .hero { grid-template-columns: 1fr; height: auto; }
+            .hero-copy { padding: 36px 20px 28px; }
+            .hero-copy > p { margin-top: 14px; font-size: 1.0625rem; }
+            .hero-actions { margin-top: 24px; }
+            .hero-meta { margin-top: 16px; }
+            .hero-art { aspect-ratio: 1; }
+            .history-grid, .history-grid.starters { grid-template-columns: repeat(2, 1fr); gap: 24px 12px; }
+            .how-head, .how-steps { grid-template-columns: 1fr; }
+            .how-steps { gap: 36px; }
+            .how-tile { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; align-items: center; }
+            .how-tile figcaption { grid-column: 1 / -1; }
         }
-
-        @media (max-width: 480px) {
-            .navbar { padding: 10px 12px; }
-            .hero { padding: 32px 12px 64px; }
-            .hero-inner { gap: 24px; }
-            .history-section { padding: 24px 12px 40px; }
-            .history-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
-            }
-            .history-empty { padding: 32px 16px; font-size: 0.9rem; }
-            .hero-preview-seed { font-size: 1rem; }
-            .hero-preview-cta { min-height: 44px; display: inline-flex; align-items: center; }
+        @media (max-width: 400px) {
+            .hero-actions .btn { flex: 1 1 100%; }
+            .nav-btn { padding: 0 10px; }
         }
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
     </style>
 </head>
 <body>
     <nav class="navbar">
         <a href="/" class="logo">mod9</a>
         <div class="nav-actions" id="nav_auth">
-            <button type="button" class="nav-btn text" id="btn_login">Log In</button>
-            <button type="button" class="nav-btn outline" id="btn_signup">Sign Up</button>
+            <button type="button" class="nav-btn" id="btn_login">เข้าสู่ระบบ</button>
+            <button type="button" class="nav-btn strong" id="btn_signup">สมัครสมาชิก</button>
         </div>
     </nav>
 
+    <main>
     <section class="hero">
-        <div class="hero-inner">
-            <div>
-                <h1>สร้างลายสวยด้วย modulo 9</h1>
-                <p>ออกแบบลาย geometric จากการคูณและบวก mod 9 สุ่มสี สุ่มลาย แล้วบันทึกประวัติไว้ดูทีหลัง</p>
-                <a href="/design" class="hero-cta">เริ่มสุ่มลาย →</a>
+        <div class="hero-copy">
+            <h1>สร้างลายสวยด้วย modulo 9</h1>
+            <p>ลายเรขาคณิตจากการคูณและบวก mod 9 สุ่มลาย เลือกสี บันทึกเก็บไว้ หรือส่งออกเป็น PNG, JPEG, SVG และ PDF</p>
+            <div class="hero-actions">
+                <a href="/design" class="btn solid">เริ่มสุ่มลาย</a>
+                <button type="button" class="btn" id="hero_shuffle">เปลี่ยนลายนี้</button>
             </div>
-            <div class="hero-preview">
-                <div class="hero-preview-frame" id="hero_preview_frame" tabindex="0" role="link" aria-label="เปิดลายนี้ในหน้าออกแบบ">
-                    <img src="{{ hero_plot_url }}" alt="ตัวอย่างลาย Mod 9 สุ่ม">
-                    <div class="hero-preview-overlay">
-                        <span class="hero-preview-seed">Seed: {{ hero_params.seed }}</span>
-                        <span class="hero-preview-mode">{{ 'บวก mod 9' if hero_params.mode == 'addition' else 'คูณ mod 9' }}</span>
-                        <span class="hero-preview-cta">เริ่มจากลายนี้ →</span>
-                    </div>
-                </div>
+            <div class="hero-meta">
+                <span id="hero_meta" aria-live="polite">Seed {{ hero_params.seed }}, คูณ mod 9</span><br>
+                <a href="/design" id="hero_edit">แต่งต่อจากลายนี้</a>
             </div>
         </div>
-        <div class="wave">
-            <svg viewBox="0 0 1440 60" preserveAspectRatio="none">
-                <path d="M0,30 C360,60 720,0 1080,30 C1260,45 1380,50 1440,30 L1440,60 L0,60 Z" fill="white"/>
-            </svg>
-        </div>
+        <a class="hero-art" id="hero_art" href="/design" tabindex="-1" aria-hidden="true">
+            <img id="hero_img" alt="" src="/export.png?mode=multiplication&amp;fill_type=gradient&amp;dir=diagonal&amp;seed={{ hero_params.seed }}&amp;c1={{ pal.fills[0] }}&amp;c2={{ pal.fills[1] }}&amp;bg_type=solid&amp;bg_c1={{ pal.bg }}&amp;bg_c2={{ pal.bg }}&amp;opacity=100&amp;line_opacity=20">
+        </a>
     </section>
 
-    <section class="history-section">
+    <section class="section">
         <div class="history-header">
             <h2>โปรเจ็คของฉัน</h2>
-            <div class="history-sort">
-                <label for="history_sort" class="history-sort-label">เรียงตาม</label>
-                <select id="history_sort" class="history-sort-select" aria-label="เรียงโปรเจ็ค">
+            <div class="history-sort" id="history_sort_wrap" hidden>
+                <label for="history_sort">เรียงตาม</label>
+                <select id="history_sort" class="history-sort-select">
                     <option value="recent">ล่าสุด</option>
                     <option value="oldest">เก่าสุด</option>
                     <option value="seed_desc">Seed มาก → น้อย</option>
@@ -320,8 +248,38 @@
         <div id="history_container"></div>
     </section>
 
+    <section class="section how">
+        <div class="how-head">
+            <div>
+                <h2>ลายทั้งผืนมาจากตารางเลข 9 × 9</h2>
+                <div class="mode-switch" role="group" aria-label="วิธีคำนวณ">
+                    <button type="button" data-mode="multiplication" aria-pressed="true">คูณ</button>
+                    <button type="button" data-mode="addition" aria-pressed="false">บวก</button>
+                </div>
+            </div>
+            <p>นำเลขแถวกับเลขหลักมาคูณหรือบวกกัน แล้วหารด้วย 9 เศษที่เหลือบอกว่าช่องนั้นต้องระบายสามเหลี่ยมกี่ชิ้น ส่วน seed เป็นตัวเลือกว่าจะระบายชิ้นไหน</p>
+        </div>
+        <div class="how-steps">
+            <figure>
+                <svg id="mod_table" viewBox="-.7 -.7 9.75 9.75" tabindex="0" role="group" aria-label="ตาราง mod 9 ใช้ปุ่มลูกศรเพื่อเลือกช่อง"></svg>
+                <figcaption>แตะเลือกช่องไหนก็ได้ ช่องที่ได้เศษเท่ากันจะขึ้นสีเดียวกัน</figcaption>
+            </figure>
+            <figure class="how-tile">
+                <p class="equation" id="equation" aria-live="polite"></p>
+                <svg id="mod_tile" viewBox="0 0 1 1" aria-hidden="true"></svg>
+                <figcaption id="tile_caption"></figcaption>
+            </figure>
+            <figure>
+                <svg id="mod_full" viewBox="0 0 18 18" role="img" aria-label="ลายเต็มที่ได้จากการสะท้อนตารางไปสี่ด้าน"></svg>
+                <figcaption>สะท้อนตารางไปทางขวาและลงล่าง ได้ลายเต็ม 18&nbsp;×&nbsp;18&nbsp;ช่อง</figcaption>
+            </figure>
+        </div>
+        <a class="how-link" id="how_link" href="/design">เปิดลายนี้ในหน้าออกแบบ</a>
+    </section>
+    </main>
+
     <div class="modal-overlay" id="auth_modal">
-        <div class="modal">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="auth_modal_title">
             <h2 id="auth_modal_title">เข้าสู่ระบบ</h2>
             <p id="auth_modal_desc">เข้าสู่ระบบเพื่อบันทึกประวัติลายบนคลาวด์</p>
             <form id="auth_form">
@@ -351,8 +309,8 @@
     </div>
 
     <div class="modal-overlay" id="import_modal">
-        <div class="modal">
-            <h2>นำเข้าประวัติจากเครื่องนี้</h2>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="import_title">
+            <h2 id="import_title">นำเข้าประวัติจากเครื่องนี้</h2>
             <p>พบประวัติลายที่บันทึกไว้ในเบราว์เซอร์ ต้องการนำเข้าไปยังบัญชีของคุณหรือไม่</p>
             <div class="modal-actions">
                 <button type="button" class="modal-btn secondary" id="import_skip">ข้าม</button>
@@ -364,38 +322,153 @@
     <script>
         const HISTORY_KEY = 'webmod9_history';
         const HISTORY_SORT_KEY = 'webmod9_history_sort';
-        const THEME_KEY = 'webmod9_theme';
         const IMPORT_PROMPT_KEY = 'webmod9_import_prompted';
         const LAST_USERNAME_KEY = 'webmod9_last_username';
         let cachedHistory = [];
-        const heroParams = {{ hero_params | tojson }};
-        const heroDesignUrl = {{ hero_design_url | tojson }};
+        const PALETTES = {{ palettes | tojson }};
+        const MODE_LABEL = { multiplication: 'คูณ mod 9', addition: 'บวก mod 9' };
+        let heroParams = patternParams(PALETTES.find(p => p.field === {{ pal.field | tojson }}), {{ hero_params.seed }}, 'multiplication');
         let currentUser = null;
         let authMode = 'login';
 
-        function initHeroPreview() {
-            const frame = document.getElementById('hero_preview_frame');
-            if (!frame) return;
-            const go = () => { window.location.href = heroDesignUrl; };
-            frame.addEventListener('click', e => {
-                if (window.matchMedia('(hover: none)').matches && !frame.classList.contains('is-active')) {
-                    e.preventDefault();
-                    frame.classList.add('is-active');
-                    return;
-                }
-                go();
-            });
-            frame.addEventListener('keydown', e => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    go();
-                }
+        function patternParams(pal, seed, mode) {
+            return {
+                mode, seed, fill_type: 'gradient', dir: 'diagonal',
+                c1: pal.fills[0], c2: pal.fills[1], fill_colors: pal.fills.join(','),
+                bg_type: 'solid', bg_c1: pal.bg, bg_c2: pal.bg,
+                opacity: 100, line_opacity: 20, bg_opacity: 100,
+            };
+        }
+
+        function updateHeroLinks() {
+            const url = designUrl(heroParams);
+            document.getElementById('hero_art').href = url;
+            document.getElementById('hero_edit').href = url;
+        }
+
+        function shuffleHero() {
+            const btn = document.getElementById('hero_shuffle');
+            if (btn.getAttribute('aria-disabled') === 'true') return;
+            const others = PALETTES.filter(p => p.bg !== heroParams.bg_c1);
+            const pal = others[Math.floor(Math.random() * others.length)];
+            const mode = Math.random() < 0.5 ? 'multiplication' : 'addition';
+            const next = patternParams(pal, Math.floor(Math.random() * 1000000), mode);
+            const meta = document.getElementById('hero_meta');
+            const img = new Image();
+            btn.setAttribute('aria-disabled', 'true');
+            // เปลี่ยนสีหน้าเว็บพร้อมกับภาพ หลังภาพใหม่โหลดเสร็จแล้วเท่านั้น
+            img.onload = () => {
+                heroParams = next;
+                document.getElementById('hero_img').src = img.src;
+                const root = document.documentElement.style;
+                root.setProperty('--field', '#' + pal.field);
+                root.setProperty('--field-ink', '#' + pal.ink);
+                root.setProperty('--fill', '#' + pal.fills[0]);
+                root.setProperty('--tile', '#' + pal.bg);
+                meta.textContent = `Seed ${next.seed}, ${MODE_LABEL[mode]}`;
+                updateHeroLinks();
+                updateHowLink();
+                btn.removeAttribute('aria-disabled');
+            };
+            img.onerror = () => {
+                meta.textContent = 'โหลดลายใหม่ไม่สำเร็จ ลองกดอีกครั้ง';
+                btn.removeAttribute('aria-disabled');
+            };
+            img.src = plotUrl(next).replace('/plot.png', '/export.png');
+        }
+
+        // สามเหลี่ยม 8 ชิ้นต่อช่อง ลำดับเดียวกับ get_poly_points ใน open.py
+        const TRI = [
+            [1, .5, 1, 1], [.5, 1, 1, 1], [0, 1, .5, 1], [0, 1, 0, .5],
+            [0, .5, 0, 0], [.5, 0, 0, 0], [1, 0, .5, 0], [1, 0, 1, .5],
+        ];
+        // ชุดสามเหลี่ยมของ seed 9 จาก create_pattern: ตำแหน่งที่ r ใช้เมื่อเศษเท่ากับ r
+        const DEMO_SEED = 9;
+        const DEMO_SETS = [
+            [], [7], [5, 2], [2, 1, 5], [0, 2, 4, 3], [1, 2, 4, 5, 0],
+            [6, 1, 5, 3, 4, 0], [2, 1, 0, 5, 6, 7, 4], [6, 7, 5, 0, 2, 4, 3, 1],
+        ];
+        const demo = { mode: 'multiplication', row: 5, col: 8 };
+
+        function remainder(row, col) {
+            return (demo.mode === 'addition' ? row + col : row * col) % 9;
+        }
+
+        function tilePath(r, x, y) {
+            return DEMO_SETS[r].map(s => {
+                const [a, b, c, d] = TRI[s];
+                return `M${x + .5} ${y + .5}L${x + a} ${y + b}L${x + c} ${y + d}Z`;
+            }).join('');
+        }
+
+        function renderDemo() {
+            const { row, col, mode } = demo;
+            const r = remainder(row, col);
+            const nine = [...Array(9).keys()];
+
+            document.getElementById('mod_table').innerHTML =
+                nine.map(i => `<text class="axis" x="${i + .5}" y="-.35">${i}</text><text class="axis" x="-.35" y="${i + .5}">${i}</text>`).join('') +
+                nine.flatMap(y => nine.map(x => {
+                    const v = remainder(y, x);
+                    const cls = x === col && y === row ? 'on' : v === r ? 'same' : '';
+                    return `<g class="${cls}" data-row="${y}" data-col="${x}"><rect x="${x}" y="${y}" width="1" height="1"/><text x="${x + .5}" y="${y + .5}">${v}</text></g>`;
+                })).join('');
+
+            const add = mode === 'addition';
+            const total = add ? row + col : row * col;
+            const eq = document.getElementById('equation');
+            eq.innerHTML = `${row} ${add ? '+' : '×'} ${col} = ${total}<b>${total} mod 9 = ${r}</b>`;
+            document.getElementById('tile_caption').textContent = r
+                ? `เศษ ${r} จึงระบาย ${r} จาก 8 ชิ้น` : 'หารลงตัว ช่องนี้จึงเว้นว่าง';
+
+            document.getElementById('mod_tile').innerHTML =
+                `<rect class="art-bg" width="1" height="1"/><path class="art-fill" d="${tilePath(r, 0, 0)}"/>
+                 <path class="art-line" stroke-width=".008" d="M0 0H1V1H0ZM0 0L1 1M1 0L0 1M.5 0V1M0 .5H1"/>`;
+
+            const quad = nine.flatMap(y => nine.map(x => tilePath(remainder(y, x), x, y))).join('');
+            const lines = [...Array(19).keys()].map(i => `M${i} 0V18M0 ${i}H18`).join('');
+            const marks = [[col, row], [17 - col, row], [col, 17 - row], [17 - col, 17 - row]]
+                .map(([x, y]) => `<rect class="art-mark" x="${x}" y="${y}" width="1" height="1"/>`).join('');
+            document.getElementById('mod_full').innerHTML =
+                `<rect class="art-bg" width="18" height="18"/>` +
+                ['', 'translate(18 0) scale(-1 1)', 'translate(0 18) scale(1 -1)', 'translate(18 18) scale(-1 -1)']
+                    .map(t => `<path class="art-fill" transform="${t}" d="${quad}"/>`).join('') +
+                `<path class="art-line" stroke-width=".04" d="${lines}"/>${marks}`;
+        }
+
+        function updateHowLink() {
+            const pal = PALETTES.find(p => p.bg === heroParams.bg_c1);
+            document.getElementById('how_link').href = designUrl({
+                ...patternParams(pal, DEMO_SEED, demo.mode), fill_type: 'solid',
             });
         }
 
-        function initTheme() {
-            const theme = localStorage.getItem(THEME_KEY) || 'light';
-            document.documentElement.dataset.theme = theme;
+        function initDemo() {
+            const table = document.getElementById('mod_table');
+            table.addEventListener('click', e => {
+                const cell = e.target.closest('[data-row]');
+                if (!cell) return;
+                demo.row = +cell.dataset.row;
+                demo.col = +cell.dataset.col;
+                renderDemo();
+            });
+            table.addEventListener('keydown', e => {
+                const step = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+                if (!step) return;
+                e.preventDefault();
+                demo.row = (demo.row + step[0] + 9) % 9;
+                demo.col = (demo.col + step[1] + 9) % 9;
+                renderDemo();
+            });
+            const modes = document.querySelectorAll('.mode-switch button');
+            modes.forEach(btn => btn.addEventListener('click', () => {
+                demo.mode = btn.dataset.mode;
+                modes.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+                renderDemo();
+                updateHowLink();
+            }));
+            renderDemo();
+            updateHowLink();
         }
 
         async function apiFetch(path, options = {}) {
@@ -419,8 +492,8 @@
                 bg_c1: p.bg_c1 || p.bg || 'ffffff',
                 bg_c2: p.bg_c2 || 'ffffff',
                 bg_dir: p.bg_dir || 'diagonal',
-                opacity: p.opacity || 100,
-                line_opacity: p.line_opacity || 50,
+                opacity: p.opacity ?? 100,
+                line_opacity: p.line_opacity ?? 50,
             });
             if (p.fill_colors) q.set('fill_colors', p.fill_colors);
             if (p.bg_colors) q.set('bg_colors', p.bg_colors);
@@ -509,28 +582,45 @@
             return sorted;
         }
 
+        function patternCard(item, title, meta) {
+            const card = document.createElement('a');
+            card.className = 'history-card';
+            card.href = designUrl(item);
+            const img = document.createElement('img');
+            img.src = plotUrl(item);
+            img.alt = '';
+            img.loading = 'lazy';
+            const name = document.createElement('div');
+            name.className = 'history-card-title';
+            name.textContent = title;
+            const info = document.createElement('div');
+            info.className = 'history-card-meta';
+            info.textContent = meta;
+            card.append(img, name, info);
+            return card;
+        }
+
         function renderHistoryCards(history) {
             const container = document.getElementById('history_container');
-            if (!history.length) {
-                container.innerHTML = '<div class="history-empty">ยังไม่มีโปรเจ็ค — กด <strong>เริ่มสุ่มลาย</strong> แล้วกด <strong>บันทึกลงประวัติ</strong> หรือสุ่มลาย/สี</div>';
-                return;
-            }
+            document.getElementById('history_sort_wrap').hidden = history.length < 2;
             container.innerHTML = '<div class="history-grid"></div>';
             const grid = container.querySelector('.history-grid');
+            if (!history.length) {
+                const note = document.createElement('p');
+                note.className = 'history-empty';
+                note.textContent = 'ยังไม่มีลายที่บันทึกไว้ ลายที่คุณบันทึกจะมาอยู่ตรงนี้ ระหว่างนี้ลองหยิบลายตัวอย่างไปแต่งต่อได้เลย';
+                container.prepend(note);
+                grid.classList.add('starters');
+                PALETTES.slice(0, 4).forEach((pal, i) => {
+                    const mode = i % 2 ? 'addition' : 'multiplication';
+                    grid.appendChild(patternCard(patternParams(pal, pal.seed, mode), pal.name, `ตัวอย่าง, ${MODE_LABEL[mode]}`));
+                });
+                return;
+            }
             history.forEach(item => {
-                const title = displayTitle(item);
-                const card = document.createElement('a');
-                card.className = 'history-card';
-                card.href = designUrl(item);
-                const modeLabel = item.mode === 'addition' ? 'บวก mod 9' : 'คูณ mod 9';
+                const modeLabel = MODE_LABEL[item.mode] || MODE_LABEL.multiplication;
                 const created = item.created_at || item.createdAt;
-                card.innerHTML = `
-                    <img src="${plotUrl(item)}" alt="${title}" loading="lazy">
-                    <div class="history-card-body">
-                        <div class="history-card-title">${title}</div>
-                        <div class="history-card-meta">${modeLabel} · ${timeAgo(created)}</div>
-                    </div>`;
-                grid.appendChild(card);
+                grid.appendChild(patternCard(item, displayTitle(item), `${modeLabel}, ${timeAgo(created)}`));
             });
         }
 
@@ -574,11 +664,11 @@
                     <span class="nav-user" title="@${currentUser.username}">
                         <a href="/profile">${label}</a>
                     </span>
-                    <button type="button" class="nav-btn text" id="btn_logout">ออกจากระบบ</button>`;
+                    <button type="button" class="nav-btn" id="btn_logout">ออกจากระบบ</button>`;
             } else {
                 nav.innerHTML = `
-                    <button type="button" class="nav-btn text" id="btn_login">Log In</button>
-                    <button type="button" class="nav-btn outline" id="btn_signup">Sign Up</button>`;
+                    <button type="button" class="nav-btn" id="btn_login">เข้าสู่ระบบ</button>
+                    <button type="button" class="nav-btn strong" id="btn_signup">สมัครสมาชิก</button>`;
             }
         }
 
@@ -761,8 +851,13 @@
             else if (btn.id === 'btn_logout') logout();
         });
 
-        initTheme();
-        initHeroPreview();
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') closeAuthModal();
+        });
+        document.getElementById('hero_shuffle').addEventListener('click', shuffleHero);
+
+        updateHeroLinks();
+        initDemo();
         initHistorySort();
         checkSession();
     </script>
