@@ -623,6 +623,12 @@
                     <button class="btn btn-secondary" style="width:100%" type="button" onclick="randomizeAll()">สุ่มทั้งหมด</button>
                     <button class="btn btn-secondary" style="width:100%" type="button" onclick="randomizePattern()">สุ่มลาย</button>
                 </div>
+                <div style="margin-top:14px">
+                    <label class="field-label" for="pattern_code">ใส่ชื่อหรือโค้ดเพื่อสร้างลาย</label>
+                    <input type="text" id="pattern_code" maxlength="80" autocomplete="off" spellcheck="false" placeholder="เช่น MorK34" pattern="[A-Za-z0-9][A-Za-z0-9 _.-]{0,79}" title="ใช้ตัวอักษรภาษาอังกฤษ ตัวเลข เว้นวรรค จุด ขีดกลาง หรือขีดล่าง">
+                    <button class="btn btn-secondary" id="code_submit" style="width:100%; margin-top:8px" type="button">สร้างลายจากโค้ด</button>
+                    <p class="hint" id="code_hint" style="margin-top:6px">โค้ดเดิมได้ลายเดิมเสมอ รองรับภาษาอังกฤษและตัวเลข</p>
+                </div>
             </div>
 
             <div class="section panel-reorder-item" id="sec_pattern" data-panel-id="sec_pattern">
@@ -1835,6 +1841,49 @@
             return Math.floor(Math.random() * (SEED_MAX + 1));
         }
 
+        async function generatePatternFromCode() {
+            const input = document.getElementById('pattern_code');
+            if (!input.reportValidity()) return;
+            const code = input.value.trim().replace(/\s+/g, ' ');
+            if (!code) return;
+            const button = document.getElementById('code_submit');
+            const hint = document.getElementById('code_hint');
+            button.disabled = true;
+            hint.textContent = 'กำลังคำนวณลาย...';
+            try {
+                const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code)));
+                const seed = Number((BigInt(bytes[0]) << 40n) | (BigInt(bytes[1]) << 32n) | (BigInt(bytes[2]) << 24n) | (BigInt(bytes[3]) << 16n) | (BigInt(bytes[4]) << 8n) | BigInt(bytes[5])) % (SEED_MAX + 1);
+                const palettes = [
+                    ['#1b3a9c', '#2f6bd8', '#f2c230'],
+                    ['#b93218', '#8f1d3a', '#f7c3cd'],
+                    ['#0c5c57', '#17766a', '#f6ab8c'],
+                    ['#5a1e5c', '#a02b6b', '#9fd3e8'],
+                    ['#c23b22', '#8a1c3b', '#ffffff'],
+                ];
+                const colors = palettes[bytes[6] % palettes.length];
+                markUserInteraction();
+                resetDraftIdentity();
+                document.getElementById('mode').value = bytes[7] % 2 ? 'addition' : 'multiplication';
+                document.getElementById('seed_val').value = String(seed);
+                fillColors = [colors[0], colors[1]];
+                bgColors = [colors[2], colors[2]];
+                setFillType('gradient', { silent: true });
+                setBgType('solid', { silent: true });
+                syncColorUi();
+                updateGradPreviews();
+                nameCustomized = true;
+                document.getElementById('design_name').value = `ลาย ${code}`;
+                updateDocumentTitle();
+                resetSeedHint();
+                hint.textContent = `สร้างลายจาก ${code} แล้ว · Seed ${seed}`;
+                update();
+            } catch (error) {
+                hint.textContent = 'สร้างลายไม่สำเร็จ ลองอีกครั้ง';
+            } finally {
+                button.disabled = false;
+            }
+        }
+
         function randomizePattern() {
             markUserInteraction();
             resetDraftIdentity();
@@ -1998,6 +2047,7 @@
         };
 
         document.getElementById('btn_save').onclick = manualSave;
+        document.getElementById('code_submit').onclick = generatePatternFromCode;
 
         document.getElementById('mode').onchange = () => {
             markUserInteraction();
