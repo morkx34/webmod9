@@ -66,35 +66,35 @@
         .nav-user { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .nav-user a { display: inline-block; padding: 10px; font-weight: 500; }
 
-        /* Hero: ฝั่งซ้ายใช้สีจากลายฝั่งขวา */
         .hero {
-            display: grid; grid-template-columns: 1fr 1fr;
-            height: clamp(500px, calc(100svh - 150px), 760px);
-            background: var(--field); color: var(--field-ink);
-            transition: background-color .35s;
+            display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: center;
+            gap: clamp(20px, 3vw, 44px); width: calc(100% - 2 * var(--gutter)); max-width: 1400px;
+            min-height: clamp(500px, calc(100svh - 180px), 660px); margin: 24px auto 0; padding: clamp(18px, 2.2vw, 32px);
+            border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text);
         }
         .hero-copy {
             display: flex; flex-direction: column; justify-content: center;
-            padding: 40px clamp(28px, 5vw, 80px) 40px var(--gutter);
+            padding: 20px clamp(4px, 2vw, 28px);
         }
-        .hero h1 { font-size: clamp(2.25rem, 4.6vw, 4rem); line-height: 1.2; }
-        .hero-copy > p { max-width: 27em; margin-top: 20px; font-size: 1.125rem; font-weight: 300; }
-        .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+        .hero-kicker { margin: 0 0 14px; color: var(--muted); font-size: .8rem; font-weight: 500; letter-spacing: .08em; }
+        .hero h1 { max-width: 10em; font-size: clamp(2.35rem, 4vw, 3.7rem); line-height: 1.13; letter-spacing: -.025em; }
+        .hero-copy > p:not(.hero-kicker) { max-width: 28em; margin-top: 18px; color: var(--muted); font-size: 1.0625rem; }
+        .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
         .btn {
             display: inline-flex; align-items: center; justify-content: center;
             min-height: 52px; padding: 0 24px; border: 0; border-radius: 4px;
             font-size: 1.0625rem; font-weight: 500; text-decoration: none; background: none;
         }
-        .hero .btn { box-shadow: inset 0 0 0 2px currentColor; }
-        .hero .btn.solid { background: var(--field-ink); color: var(--field); box-shadow: none; }
+        .hero .btn { box-shadow: inset 0 0 0 1px var(--border); }
+        .hero .btn.solid { background: var(--field); color: var(--field-ink); box-shadow: none; }
         .hero .btn:hover { text-decoration: underline; text-underline-offset: 5px; }
         .hero .btn[aria-disabled="true"] { opacity: .6; cursor: progress; }
-        .hero :focus-visible { outline-color: var(--field-ink); }
-        .hero-meta { margin-top: 28px; font-size: .9375rem; font-variant-numeric: tabular-nums; }
-        .hero-meta a { display: inline-block; padding: 8px 0; text-underline-offset: 4px; }
-        .hero-art { display: block; overflow: hidden; background: var(--tile); }
+        .hero :focus-visible { outline-color: var(--accent); }
+        .hero-meta { margin-top: 18px; color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
+        .hero-meta a { display: inline-block; padding: 7px 0; color: var(--accent); text-underline-offset: 4px; }
+        .hero-art { display: block; width: 100%; aspect-ratio: 1.12; overflow: hidden; border: 1px solid var(--border); border-radius: 6px; background: var(--tile); }
         .hero-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
-        .hero-art:focus-visible { outline-offset: -6px; }
+        .hero-art:focus-visible { outline-offset: 4px; }
 
         .section { padding: clamp(48px, 7vw, 88px) var(--gutter); }
 
@@ -185,12 +185,13 @@
         .modal-btn:disabled { opacity: .6; cursor: progress; }
 
         @media (max-width: 768px) {
-            .hero { grid-template-columns: 1fr; height: auto; }
-            .hero-copy { padding: 36px 20px 28px; }
-            .hero-copy > p { margin-top: 14px; font-size: 1.0625rem; }
-            .hero-actions { margin-top: 24px; }
-            .hero-meta { margin-top: 16px; }
-            .hero-art { aspect-ratio: 1; }
+            .hero { grid-template-columns: 1fr; gap: 8px; width: calc(100% - 28px); min-height: 0; margin-top: 14px; padding: 14px; }
+            .hero-copy { padding: 24px 10px 12px; }
+            .hero h1 { max-width: 12em; font-size: clamp(2.15rem, 8vw, 3rem); }
+            .hero-copy > p:not(.hero-kicker) { margin-top: 14px; font-size: 1rem; }
+            .hero-actions { margin-top: 20px; }
+            .hero-meta { margin-top: 10px; }
+            .hero-art { aspect-ratio: 1.15; }
             .history-grid, .history-grid.starters { grid-template-columns: repeat(2, 1fr); gap: 24px 12px; }
             .how-head, .how-steps { grid-template-columns: 1fr; }
             .how-steps { gap: 36px; }
@@ -216,6 +217,7 @@
     <main>
     <section class="hero">
         <div class="hero-copy">
+            <p class="hero-kicker">?????????? ? ?????? ? MOD 9</p>
             <h1>สร้างลายสวยด้วย modulo 9</h1>
             <p>ลายเรขาคณิตจากการคูณและบวก mod 9 สุ่มลาย เลือกสี บันทึกเก็บไว้ หรือส่งออกเป็น PNG, JPEG, SVG และ PDF</p>
             <div class="hero-actions">
