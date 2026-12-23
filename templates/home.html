@@ -80,6 +80,13 @@
         .hero h1 { font-size: clamp(2.25rem, 4.6vw, 4rem); line-height: 1.2; }
         .hero-copy > p { max-width: 27em; margin-top: 20px; font-size: 1.125rem; font-weight: 300; }
         .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+        .code-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; max-width: 520px; margin-top: 22px; }
+        .code-form label { grid-column: 1 / -1; font-size: .9375rem; font-weight: 500; }
+        .code-form input { min-width: 0; min-height: 50px; padding: 0 14px; border: 1px solid currentColor; border-radius: 4px; background: transparent; color: inherit; }
+        .code-form input::placeholder { color: currentColor; opacity: .7; }
+        .code-form button { min-height: 50px; padding: 0 18px; border: 0; border-radius: 4px; background: var(--field-ink); color: var(--field); font-weight: 500; }
+        .code-form button:disabled { opacity: .65; cursor: progress; }
+        .code-help { grid-column: 1 / -1; font-size: .875rem; }
         .btn {
             display: inline-flex; align-items: center; justify-content: center;
             min-height: 52px; padding: 0 24px; border: 0; border-radius: 4px;
@@ -189,6 +196,8 @@
             .hero-copy { padding: 36px 20px 28px; }
             .hero-copy > p { margin-top: 14px; font-size: 1.0625rem; }
             .hero-actions { margin-top: 24px; }
+            .code-form { grid-template-columns: 1fr; }
+            .code-form label, .code-help { grid-column: auto; }
             .hero-meta { margin-top: 16px; }
             .hero-art { aspect-ratio: 1; }
             .history-grid, .history-grid.starters { grid-template-columns: repeat(2, 1fr); gap: 24px 12px; }
@@ -222,6 +231,12 @@
                 <a href="/design" class="btn solid">เริ่มสุ่มลาย</a>
                 <button type="button" class="btn" id="hero_shuffle">เปลี่ยนลายนี้</button>
             </div>
+            <form class="code-form" id="code_form">
+                <label for="pattern_code">ใส่ชื่อหรือโค้ดของคุณ</label>
+                <input id="pattern_code" name="pattern_code" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="เช่น MorK34" pattern="[A-Za-z0-9][A-Za-z0-9 _.-]{0,79}" title="ใช้ตัวอักษรภาษาอังกฤษ ตัวเลข เว้นวรรค จุด ขีดกลาง หรือขีดล่าง">
+                <button type="submit" id="code_submit">สร้างลายของฉัน</button>
+                <span class="code-help">ข้อความเดิมจะได้ลายเดิมเสมอ รองรับตัวอักษรอังกฤษและตัวเลข</span>
+            </form>
             <div class="hero-meta">
                 <span id="hero_meta" aria-live="polite">Seed {{ hero_params.seed }}, คูณ mod 9</span><br>
                 <a href="/design" id="hero_edit">แต่งต่อจากลายนี้</a>
@@ -345,6 +360,48 @@
             document.getElementById('hero_art').href = url;
             document.getElementById('hero_edit').href = url;
         }
+
+        async function makeCodePattern(rawCode) {
+            const code = rawCode.trim().replace(/\s+/g, ' ');
+            if (!code) return;
+            const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code)));
+            const seed = ((digest[0] << 24) | (digest[1] << 16) | (digest[2] << 8) | digest[3]) >>> 0;
+            const pal = PALETTES[digest[4] % PALETTES.length];
+            const mode = digest[5] % 2 ? 'addition' : 'multiplication';
+            const next = patternParams(pal, seed, mode);
+            const btn = document.getElementById('code_submit');
+            const meta = document.getElementById('hero_meta');
+            const img = new Image();
+            btn.disabled = true;
+            img.onload = () => {
+                heroParams = next;
+                document.getElementById('hero_img').src = img.src;
+                const root = document.documentElement.style;
+                root.setProperty('--field', '#' + pal.field);
+                root.setProperty('--field-ink', '#' + pal.ink);
+                root.setProperty('--fill', '#' + pal.fills[0]);
+                root.setProperty('--tile', '#' + pal.bg);
+                meta.textContent = `Pattern from "${code}" | Seed ${seed} | ${MODE_LABEL[mode]}`;
+                updateHeroLinks();
+                updateHowLink();
+                btn.disabled = false;
+            };
+            img.onerror = () => {
+                meta.textContent = 'Pattern could not be generated. Please try again.';
+                btn.disabled = false;
+            };
+            img.src = plotUrl(next).replace('/plot.png', '/export.png');
+        }
+
+        document.getElementById('code_form').addEventListener('submit', event => {
+            event.preventDefault();
+            const input = document.getElementById('pattern_code');
+            if (!input.reportValidity()) return;
+            makeCodePattern(input.value).catch(() => {
+                document.getElementById('hero_meta').textContent = 'Pattern generation is not supported in this browser.';
+                document.getElementById('code_submit').disabled = false;
+            });
+        });
 
         function shuffleHero() {
             const btn = document.getElementById('hero_shuffle');
